@@ -2,10 +2,21 @@
    Only structurally valid, verified exercises are returned. POST {topic:{id,title,short,rule[],examples[],mistakes[]}, n, level, avoid[]}
    Mix mode (build 36): POST {mix:true, topics:[{id,title,short,rule[],mistakes[]}, …2–8], n, avoid[]} → exercises that mix the
    subjects, at least half testing two of them at once; each exercise carries "topics": [ids, main one first].
-   Variety (build 37): optional "focus" (one line of the subject's fiche to lean on) and "theme" (an everyday context). */
+   Variety (build 37): optional "focus" (one line of the subject's fiche to lean on) and "theme" (an everyday context).
+   Variety (build 42): optional "overused" (answers and words the learner's bank already has too often). Every batch must use
+   several sentence shapes (dialogue, context + sentence, « which sentence is correct? »…), at most 2 exercises may share an
+   answer, and exercises too close in meaning to the avoid list or to each other are dropped (word overlap, not only exact text). */
 import {json,body,verifyUser,aiResponse,outputText,parseJSON,cors} from "./_lib.js";
 
 const TYPES=["mcq","fill","fix","transform","order"];
+const STOP=new Set("le la les l un une des de du d à au aux et en est a ce cette ces il elle ils elles on je j tu nous vous qu que qui ne pas n se s y pour par sur dans avec son sa ses mon ma mes ton ta tes notre nos votre vos leur leurs très plus".split(" "));
+/* Content words of a sentence, to spot two exercises that say nearly the same thing with a word or two changed. */
+const words=s=>new Set((String(s||"").toLocaleLowerCase("fr").match(/[a-zàâçéèêëîïôûùüÿœæ]+/g)||[]).filter(w=>w.length>2&&!STOP.has(w)));
+const close=(a,b)=>{if(a.size<3||b.size<3)return false;let n=0;for(const w of a)if(b.has(w))n++;return n/(a.size+b.size-n)>=.5};
+/* The expected short answer (gap or right choice), elision folded (d’ = de), or "" for sentence answers. */
+const answerKey=x=>{const a=x.type==="mcq"?x.choices?.[x.answer]:x.type==="fill"?x.answers?.[0]:"";const k=String(a||"").toLocaleLowerCase("fr").replace(/[’']$/,"e").replace(/\s+/g," ").trim();return k&&k.split(" ").length<=3?k:""};
+/* The sentence an exercise is known by: its prompt, or for « Quelle phrase est correcte ? » (no gap) its right choice. */
+const textOf=x=>x.type==="mcq"&&!/_{3,}/.test(x.prompt||"")?x.choices?.[x.answer]:x.prompt||x.answers?.[0]||(x.words||[]).join(" ");
 const norm=s=>String(s||"").replace(/[  ]/g," ").replace(/['`ʼ]/g,"’").replace(/\s+/g," ").trim().replace(/\s*[.!?…]+$/,"").toLocaleLowerCase("fr");
 const fixApos=v=>typeof v==="string"?v.replace(/(\w)'(\w)/g,"$1’$2").replace(/'/g,"’"):Array.isArray(v)?v.map(fixApos):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fixApos(x)])):v;
 
@@ -38,7 +49,12 @@ const SPEC=`Exercise formats (JSON objects):
 Rules: unambiguous (if another tense/form could fit, add a hint or constrain the instruction; list ALL correct variants);
 the answer must be decided by the topic's rule; natural, impeccable French; adult everyday life in France (administration,
 logement, travail, santé, transports, école, banque, loisirs, médias, environnement, citoyenneté); vary subjects and contexts;
-typographic apostrophe ’; explanations in French, one short sentence.`;
+typographic apostrophe ’; explanations in French, one short sentence.
+Variety inside a set (the learner already finds the questions too alike):
+- vary the SHAPE: some plain sentences, at least 2 with a short context (a mini-dialogue on one line « — Question ? — Réponse avec ___. », or a context sentence followed by the test sentence), at least 1 mcq whose prompt is « Quelle phrase est correcte ? » and whose choices are 3 complete sentences (only one correct), and a mix of affirmative, negative and question forms;
+- vary the LENGTH (from 5 to about 20 words) and the people (je, tu, nous, vous, named people, institutions);
+- at most 2 exercises may have the same expected answer (the same word in the gap or the same right choice), and each trigger word of the rule (e.g. beaucoup, peu, la plupart) may appear in at most 2 exercises;
+- never write a sentence that only swaps a noun or a name in a sentence of the avoid list: change the situation and the structure.`;
 
 export default async function handler(req,res){cors(req,res);if(req.method==="OPTIONS")return res.status(204).end();if(req.method!=="POST")return json(res,405,{error:"POST only"});try{
   const user=await verifyUser(req),b=await body(req);
@@ -50,10 +66,11 @@ export default async function handler(req,res){cors(req,res);if(req.method==="OP
   const topicText=mix
     ?`Subjects (use these ids):\n${mixList.map(x=>`[${x.id}] ${x.title} — ${x.short||""}\n  Rule: ${(x.rule||[]).slice(0,6).join(" / ")}\n  Typical mistakes: ${(x.mistakes||[]).slice(0,2).join(" / ")}`).join("\n")}`
     :`Topic: ${t.title} — ${t.short||""}\nRule:\n${(t.rule||[]).slice(0,14).map(r=>"- "+r).join("\n")}\nTypical mistakes:\n${(t.mistakes||[]).slice(0,4).map(m=>"- "+m).join("\n")}`;
-  const avoid=(b.avoid||[]).slice(0,80).map(s=>String(s).slice(0,160));
+  const avoid=(b.avoid||[]).slice(0,120).map(s=>String(s).slice(0,160));
   const clean=(v,max)=>String(v||"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
   const focus=mix?"":clean(b.focus,300),theme=clean(b.theme,80);
-  const steer=`${focus?`\nThis time give priority to this point of the rule (about 6 of the ${n} exercises; the others cover the rest of the topic): ${focus}`:""}${theme?`\nSet most sentences in this everyday context: ${theme}.`:""}`;
+  const overused=(Array.isArray(b.overused)?b.overused:[]).slice(0,20).map(v=>clean(v,40)).filter(Boolean);
+  const steer=`${overused.length?`\nThe learner's bank already has too many exercises built on these answers or words — use them at most once in this set, and test the other points of the rule: ${overused.join(", ")}.`:""}${focus?`\nThis time give priority to this point of the rule (about 6 of the ${n} exercises; the others cover the rest of the topic): ${focus}`:""}${theme?`\nSet most sentences in this everyday context: ${theme}.`:""}`;
   const instructions=mix
     ?`You write French grammar exercises for an adult learner preparing the TEF IRN (target B2). ${SPEC}
 Write exactly ${n} NEW exercises that MIX the subjects below, ${level}, using at least 4 different types. At least half of them must test TWO different subjects in the same exercise (for example: choose the article AND make the adjective agree; a "fix" sentence with one error from each of two subjects — here a "fix" sentence may contain one or two errors; a gap whose answer depends on two rules). Spread the set over all the subjects.
@@ -82,6 +99,18 @@ Return ONLY JSON: {"results":[{"index":0,"verdict":"ok|fix|drop","exercise":{...
     else if(r.verdict==="fix"){const f=fixApos(r.exercise);if(valid(f))verified.push({...f,lvl:f.lvl||items[i].lvl,...(mix?{topics:topicsOf(r.exercise).length?topicsOf(r.exercise):items[i].topics}:{})})}
   }
   const avoidN=new Set(avoid.map(norm));
-  const out=verified.filter(x=>!avoidN.has(norm(x.prompt||x.answers?.[0]))).map(x=>({...x,lvl:[1,2,3].includes(x.lvl)?x.lvl:2,ai:true}));
+  /* Drop near-duplicates: too close to a sentence the learner already has, to one kept just before, or a third exercise with
+     the same short answer. */
+  const avoidW=avoid.map(words),kept=[],keptW=[],perAnswer=new Map();
+  for(const x of verified){
+    const text=textOf(x);
+    if(avoidN.has(norm(text)))continue;
+    const w=words(text);if(avoidW.some(a=>close(w,a))||keptW.some(a=>close(w,a)))continue;
+    const k=answerKey(x);if(k&&(perAnswer.get(k)||0)>=2)continue;
+    if(k)perAnswer.set(k,(perAnswer.get(k)||0)+1);
+    kept.push(x);keptW.push(w);
+  }
+  const out=kept.map(x=>({...x,lvl:[1,2,3].includes(x.lvl)?x.lvl:2,ai:true}));
   json(res,200,{exercises:out,dropped:items.length-out.length});
 }catch(e){json(res,e.status||500,{error:e.message})}}
+export const _variety={words,close,answerKey,textOf}; // for tests

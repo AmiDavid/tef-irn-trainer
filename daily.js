@@ -91,9 +91,13 @@ function ranked(id,avoid){
     .filter(o=>!o.bad&&(!avoid||!avoid.has(o.key)))
     .sort((a,b)=>(a.rest-b.rest)||(a.left-b.left)||(a.today-b.today)||(a.pr-b.pr)||(a.t-b.t)||(a.r-b.r));
 }
+/* Build 42: within a set, at most about a fifth of the questions may share one short answer (« de », « d’ »…); the others wait
+   further down the list and only fill up when nothing else is left. */
+const capOf=n=>Math.max(2,Math.ceil(n*.2));
+const varied=(id,list,n)=>window.TEF_TOPIC?.diversify?TEF_TOPIC.diversify(list,capOf(n),o=>items(id)[o.i]):list;
 /* n questions on one topic, presented from easy to hard (used by topic series and « Encore »). */
 function pickFrom(id,n,opt){
-  const r=ranked(id),fresh=r.filter(o=>!o.today&&!o.rest);
+  const r=varied(id,ranked(id),n),fresh=r.filter(o=>!o.today&&!o.rest);
   return ((opt&&opt.fresh)?fresh:r).slice(0,n).sort((a,b)=>a.lv-b.lv||a.r-b.r).map(o=>o.i);
 }
 /* Everything already done today: go round again, today's mistakes first, then the questions answered longest ago. Easy → hard. */
@@ -102,7 +106,7 @@ function pickAgain(id,n,avoid){
 }
 /* The day's basic set: mostly level 1, then level 2; level 3 only to fill up. Easy → hard. */
 function pickBasic(id,n){
-  const all=ranked(id),take=[],used=new Set();
+  const all=varied(id,ranked(id),n),take=[],used=new Set();
   const grab=(pred,k)=>{for(const o of all){if(take.length>=n||k<=0)break;if(!used.has(o.key)&&pred(o)){take.push(o);used.add(o.key);k--}}};
   const n1=Math.round(n*.6);
   grab(o=>o.lv===1,n1);grab(o=>o.lv===2,n-take.length);grab(o=>o.lv<=2,n-take.length);grab(()=>true,n-take.length);
@@ -145,7 +149,7 @@ function control(id,fromToday){
   return true;
 }
 function pickItems(id,q,avoid){
-  const r=ranked(id,avoid).filter(o=>!o.today),take=r.filter(o=>!o.rest).slice(0,q);
+  const r=varied(id,ranked(id,avoid).filter(o=>!o.today),q),take=r.filter(o=>!o.rest).slice(0,q);
   if(take.length<q){window.TEF_TOPIC?.topUp?.(id);take.push(...r.filter(o=>o.rest).slice(0,q-take.length))} // short: new AI questions on the way; meanwhile the soonest back
   return take.map(o=>o.key);
 }

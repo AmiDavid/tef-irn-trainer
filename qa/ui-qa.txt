@@ -580,25 +580,27 @@ async function visible(page,selector){
       await visible(qp,"#view-gpractice.active .exercise");
       const s2=await qp.evaluate(()=>({key:TEF_TOPIC.current().key,n:TEF_TOPIC.current().items.length,first:TEF_TOPIC.current().items[0].x.prompt}));
       assert.equal(s2.key,"ai-g29");assert.equal(s2.n,10);assert.ok(s2.first.startsWith("Phrase IA 1-"),"questions already made are used first: "+s2.first);
-      assert.equal(await qp.evaluate(()=>window.__gen),2,"no new request while 20 are ready");
+      assert.ok(await qp.evaluate(()=>window.__gen)<=3,"the 10 questions came from those ready; at most one background top-up (build 42 keeps 30 ready)");
+      await qp.waitForFunction(()=>!TEF_TOPIC.queued("g29"));
       /* « ✨ Préparer 50 questions »: five batches in the background, with a pill to follow them. */
       await qp.evaluate(()=>{location.hash="#g/g29"});
       await visible(qp,"#view-gtopic.active #aiBulk");
       await qp.evaluate(()=>{const g=TEF_CONNECTED.generateExercises;TEF_CONNECTED.generateExercises=async b=>{window.__body=b;await new Promise(r=>setTimeout(r,300));return g(b)}});
+      const had=await qp.evaluate(()=>TEF_AIBANK.count("g29"));
       await qp.locator("#aiBulk").click();
       await visible(qp,"#aiPill");
       assert.match(await qp.locator("#aiPill .ap-t").textContent(),/^✨ [45]0 questions IA en préparation/);
       assert.ok(JSON.parse(await qp.evaluate(()=>localStorage.getItem("tef-ai-jobs-v2"))).filter(j=>j.u).length>=4,"the queue survives closing the app");
-      await qp.waitForFunction(()=>TEF_AIBANK.count("g29")===70,null,{timeout:20000});
+      await qp.waitForFunction(h=>TEF_AIBANK.count("g29")===h+50,had,{timeout:20000});
       await qp.waitForFunction(()=>/prêtes/.test(document.querySelector("#aiPill .ap-t")?.textContent||""));
       assert.equal(await qp.evaluate(()=>localStorage.getItem("tef-ai-jobs-v2")),null);
       const body=await qp.evaluate(()=>window.__body);
-      assert.ok(body.focus&&body.theme&&body.avoid.length>0&&body.avoid.length<=80,"each batch leans on a line of the fiche and a context: "+JSON.stringify([body.focus,body.theme,body.avoid.length]));
-      assert.match(await qp.locator(".ai-stock").textContent(),/70 questions IA pas encore faites · 70 gardées/);
+      assert.ok(body.focus&&body.theme&&body.avoid.length>0&&body.avoid.length<=120&&body.overused.includes("« du »"),"each batch leans on a line of the fiche and a context: "+JSON.stringify([body.focus,body.theme,body.avoid.length,body.overused]));
+      assert.match(await qp.locator(".ai-stock").textContent(),new RegExp(`${had+50} questions IA pas encore faites · ${had+50} gardées`));
       /* The device cache: after a restart the same questions are back, in the same places (the answer history depends on it). */
       const before=await qp.evaluate(()=>TEF_TOPIC.practiceItems("g29").map(x=>x.prompt||""));
       await qp.reload({waitUntil:"networkidle"});
-      await qp.waitForFunction(()=>window.TEF_AIBANK?.ready&&TEF_AIBANK.count("g29")===70);
+      await qp.waitForFunction(h=>window.TEF_AIBANK?.ready&&TEF_AIBANK.count("g29")===h+50,had);
       assert.deepEqual(await qp.evaluate(()=>TEF_TOPIC.practiceItems("g29").map(x=>x.prompt||"")),before,"same order after a restart");
       await qp.evaluate(()=>{TEF_APP.S.course.qlog={};TEF_APP.save()});
       assert.deepEqual(qerr,[],"more-questions page errors: "+qerr.join(" | "));
@@ -680,6 +682,30 @@ async function visible(page,selector){
       await sp.evaluate(()=>{TEF_APP.S.course.qlog={};delete window.__TEF_TODAY__;TEF_APP.save()});
       assert.deepEqual(serr,[],"spaced repetition page errors: "+serr.join(" | "));
       await sp.close();
+    }
+    /* Variety (build 42): one short answer (« de », « d’ ») may fill at most about a fifth of a set, two questions in a row never
+       share their answer or most of their words, and the AI request says what the bank already has too much of. */
+    {
+      const vp=await browser.newPage({viewport:{width:1280,height:820}});
+      const verr=[];vp.on("pageerror",e=>verr.push(e.message));
+      await vp.goto(base,{waitUntil:"networkidle"});
+      const v=await vp.evaluate(()=>{
+        const f=(p,a)=>({type:"fill",prompt:p,answers:[a]});
+        const out={};
+        out.keys=[TEF_TOPIC.answerKey(f("Pas ___ eau.","d’")),TEF_TOPIC.answerKey(f("Peu ___ temps.","de")),TEF_TOPIC.answerKey({type:"fix",prompt:"x",answers:["Une phrase entière ici."]}),TEF_TOPIC.answerKey({type:"mcq",prompt:"Quelle phrase est correcte ?",choices:["Il y a beaucoup de gens.","Il y a beaucoup des gens.","Il y a beaucoup les gens."],answer:0})];
+        const list=[...Array(10)].map((_,i)=>({i,x:f("Phrase numéro "+i+" ___ .",i<7?"de":"le"+i)}));
+        out.div=TEF_TOPIC.diversify(list,2,o=>o.x).slice(0,5).map(o=>TEF_TOPIC.answerKey(o.x));
+        const items=[f("Il boit trop ___ café le matin.","de"),f("Elle mange trop ___ sucre le soir.","de"),f("Nous avons ___ voiture.","une"),f("Il boit trop ___ café le soir.","du")].map((x,i)=>({tid:"g1",i,x}));
+        const sp=TEF_TOPIC.spread(items);out.adjacentSame=sp.some((o,k)=>k&&TEF_TOPIC.answerKey(o.x)===TEF_TOPIC.answerKey(sp[k-1].x));out.n=sp.length;
+        out.over=TEF_TOPIC.overusedOf([...Array(8)].map((_,i)=>f("Il y a beaucoup ___ voitures numéro "+i+".","de")).concat([f("Nous avons ___ idée.","une")]));
+        return out;
+      });
+      assert.deepEqual(v.keys,["de","de","",""],"answer keys: "+JSON.stringify(v.keys));
+      assert.deepEqual(v.div,["de","de","le7","le8","le9"],"at most 2 « de » before the others: "+JSON.stringify(v.div));
+      assert.equal(v.adjacentSame,false,"no same answer twice in a row");assert.equal(v.n,4);
+      assert.ok(v.over.includes("« de »")&&v.over.includes("beaucoup")&&v.over.includes("voitures"),"overused: "+JSON.stringify(v.over));
+      assert.deepEqual(verr,[],"variety page errors: "+verr.join(" | "));
+      await vp.close();
     }
     /* AI question bank (build 37), account side, against a stand-in for Supabase: the questions kept in the progress move to
        the bank in the same order (the history is keyed by position), questions from another device come in, and a question made

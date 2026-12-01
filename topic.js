@@ -322,8 +322,10 @@ function renderCopy(id){
 
 /* ---------- practice runner (one topic, or a mixed session from the daily plan) ---------- */
 const bankCache=new Map();
-/* One sentence = one exercise. Word-order exercises have no prompt, so they are known by their answer. */
-const sig=x=>norm(x.prompt||(x.answers||[])[0]||(x.words||[]).join(' '));
+/* One sentence = one exercise. Word-order exercises have no prompt, so they are known by their answer; a multiple choice with
+   no gap (« Quelle phrase est correcte ? », build 42) by its prompt and its right choice. */
+const textOf=x=>x.type==='mcq'&&!/_{3,}/.test(x.prompt||'')?`${x.prompt||''} | ${(x.choices||[])[x.answer]??''}`:(x.prompt||(x.answers||[])[0]||(x.words||[]).join(' '));
+const sig=x=>norm(textOf(x));
 /* Questions the learner reported as wrong never come back (S.flags syncs with the progress, so they can be fixed later). */
 const isFlagged=x=>!!x&&(!!x.flagged||!!(S().flags||{})[sig(x)]);
 function practiceItems(id){
@@ -341,10 +343,46 @@ function practiceItems(id){
   bankCache.set(id,all);return all;
 }
 const invalidate=id=>id?bankCache.delete(id):bankCache.clear();
+/* ---------- variety (build 42) ----------
+   Many questions of a subject share the same short answer (« de », « d’ ») or nearly the same words. answerKey gives a question's
+   short answer (elision folded: d’ = de; "" when the answer is a whole sentence); diversify moves the questions past `cap` uses of
+   one answer to the end of a ranked list, so a session holds a mix; spread reorders a session so that two questions in a row
+   never share their answer or most of their words. */
+const STOPW=new Set('le la les l un une des de du d à au aux et en est a ce cette ces il elle ils elles on je j tu nous vous qu que qui ne pas n se s y pour par sur dans avec son sa ses mon ma mes ton ta tes notre nos votre vos leur leurs très plus'.split(' '));
+const wordsOf=s=>new Set((String(s||'').toLocaleLowerCase('fr').match(/[a-zàâçéèêëîïôûùüÿœæ]+/g)||[]).filter(w=>w.length>2&&!STOPW.has(w)));
+const closeWords=(a,b)=>{if(a.size<3||b.size<3)return false;let n=0;for(const w of a)if(b.has(w))n++;return n/(a.size+b.size-n)>=.5};
+function answerKey(x){
+  if(!x)return '';const a=x.type==='mcq'?(x.choices||[])[x.answer]:x.type==='fill'?(x.answers||[])[0]:'';
+  const k=String(a||'').toLocaleLowerCase('fr').replace(/[’']$/,'e').replace(/\s+/g,' ').trim();
+  return k&&k.split(' ').length<=3?k:'';
+}
+function diversify(list,cap,xOf){
+  const n=new Map(),keep=[],later=[];
+  for(const o of list){const k=answerKey(xOf(o));if(k){const c=n.get(k)||0;n.set(k,c+1);if(c>=cap){later.push(o);continue}}keep.push(o)}
+  return [...keep,...later];
+}
+function spread(items){
+  const left=[...items],out=[];
+  while(left.length){
+    const prev=out[out.length-1],pk=prev&&answerKey(prev.x),pw=prev&&wordsOf(textOf(prev.x));
+    let j=prev?left.findIndex(o=>{const k=answerKey(o.x);return !(k&&k===pk)&&!closeWords(wordsOf(textOf(o.x)),pw)}):0;
+    if(j<0)j=0;out.push(left.splice(j,1)[0]);
+  }
+  return out;
+}
+/* What a subject's bank already has too much of, sent to the AI so the next batch tests other points: answers used by at least
+   3 and 12 % of the gap / multiple-choice questions, and content words found in at least 4 and 8 % of the sentences. */
+function overusedOf(list){
+  const ans=new Map(),wd=new Map();let na=0;
+  for(const x of list){const k=answerKey(x);if(k){na++;ans.set(k,(ans.get(k)||0)+1)}for(const w of wordsOf(textOf(x)))wd.set(w,(wd.get(w)||0)+1)}
+  const top=(m,min,share,tot,max)=>[...m].filter(([,c])=>c>=min&&c>=share*tot).sort((a,b)=>b[1]-a[1]).slice(0,max).map(([k])=>k);
+  return [...top(ans,3,.12,na,6).map(k=>`« ${k} »`),...top(wd,4,.08,list.length,10)];
+}
+
 /* ---------- new questions: unlimited automatic drills (generators.js) and AI questions (Claude, verified) ----------
    Build 37: every AI batch goes straight into the account's question bank (aibank.js), so nothing is lost and the bank can grow
    to thousands. A small queue makes batches in the background, one request at a time: « ✨ Préparer 50 questions », the mixed
-   batches of the mélange, and automatic top-ups whenever a subject has fewer than 15 AI questions not yet done.
+   batches of the mélange, and automatic top-ups whenever a subject has fewer than 30 AI questions (15 before build 42) not yet done.
    « ✨ 10 nouvelles questions » then plays unseen ones at once (it only waits when none are ready). */
 const aiReady=()=>!!window.TEF_CONNECTED?.ready;
 /* Variety for a bank of thousands: each batch leans on the next line of the subject's fiche (so every rule, every table row and
@@ -357,16 +395,16 @@ function focusLines(id){
   (ficheOf(id)||[]).forEach(s=>{const h=T(s.h);if(s.t?.rows?.length){const head=(s.t.head||[]).map(T).join(' | ');s.t.rows.forEach(r=>out.push(`${h} — ${head} : ${r.map(T).join(' | ')}`))}(s.l||[]).forEach(l=>out.push(`${h} — ${T(l)}`))});
   return (out.length?out:(plus(id).rule||[]).map(T)).filter(t=>t.length>12);
 }
-function avoidOf(list){const p=list.map(x=>x.prompt||(x.answers||[])[0]||(x.words||[]).join(' ')).filter(Boolean);return p.length<=80?p:[...shuffle(p.slice(0,-40)).slice(0,40),...p.slice(-40)]}
+function avoidOf(list){const p=list.map(x=>x.type==='mcq'&&!/_{3,}/.test(x.prompt||'')?(x.choices||[])[x.answer]:(x.prompt||(x.answers||[])[0]||(x.words||[]).join(' '))).filter(Boolean);return p.length<=120?p:[...shuffle(p.slice(0,-60)).slice(0,60),...p.slice(-60)]}
 function fetchAI(id){
   const g=card(id),p=plus(id),f=focusLines(id),fi=turn(id,f.length);
   return window.TEF_CONNECTED.generateExercises({topic:{id,title:g.title,short:g.short,rule:p.rule||[g.details],mistakes:(g.mistakes||[]).map(m=>`${m.wrong} → ${m.right}`)},n:10,level:'mix',
-    focus:fi<0?'':f[fi],theme:CONTEXTS[turn('ctx',CONTEXTS.length)],avoid:avoidOf(practiceItems(id))});
+    focus:fi<0?'':f[fi],theme:CONTEXTS[turn('ctx',CONTEXTS.length)],avoid:avoidOf(practiceItems(id)),overused:overusedOf(practiceItems(id))});
 }
 function fetchMix(){
   const ids=studied().slice(-8);
   const topics=ids.map(id=>{const g=card(id),p=plus(id);return {id,title:g.title,short:g.short,rule:(p.rule||[g.details]).slice(0,6),mistakes:(g.mistakes||[]).slice(0,2).map(m=>`${m.wrong} → ${m.right}`)}});
-  return window.TEF_CONNECTED.generateExercises({mix:true,topics,n:10,level:'mix',theme:CONTEXTS[turn('ctx',CONTEXTS.length)],avoid:avoidOf(ids.flatMap(id=>practiceItems(id).filter(x=>x.also)))});
+  return window.TEF_CONNECTED.generateExercises({mix:true,topics,n:10,level:'mix',theme:CONTEXTS[turn('ctx',CONTEXTS.length)],avoid:avoidOf(ids.flatMap(id=>practiceItems(id).filter(x=>x.also))),overused:overusedOf(ids.flatMap(id=>practiceItems(id).filter(x=>x.also)))});
 }
 /* Keep a batch: one subject, or (mix) the main subject of each question with the others in also. → [{tid,i,x}] */
 async function storeBatch(r,tid){
@@ -410,8 +448,11 @@ async function runJobs(){
 addEventListener('tef:session',()=>{if(!aiReady()||jobRun)return;let left=[];try{left=JSON.parse(localStorage.getItem(JK)||'[]')}catch{}
   left=(Array.isArray(left)?left:[]).filter(j=>j&&(j.k==='mix'||(typeof j.k==='string'&&card(j.k))));JOBS.length=0;saveJobs();left.forEach(j=>queueAI(j.k,1,!!j.u))});
 const queued=kind=>JOBS.some(j=>j.k===kind);
-const topUp=id=>{if(aiAuto()&&card(id)&&!queued(id)&&unseenAI(id).length<15)queueAI(id,1,false)};
-const topUpMix=()=>{if(aiAuto()&&studied().length>1&&!queued('mix')&&unseenMix().length<10)queueAI('mix',1,false)};
+/* Build 42: new AI questions are asked for while 30 are still waiting (was 15), so a subject never runs short of new ones at
+   25 questions a day plus review. */
+const TOPUP=30,TOPUP_MIX=15;
+const topUp=id=>{if(aiAuto()&&card(id)&&!queued(id)&&unseenAI(id).length<TOPUP)queueAI(id,1,false)};
+const topUpMix=()=>{if(aiAuto()&&studied().length>1&&!queued('mix')&&unseenMix().length<TOPUP_MIX)queueAI('mix',1,false)};
 function pill(){
   let el=document.getElementById('aiPill');
   if(!el&&!JOBS.some(j=>j.u)){if(!JOBS.length)jobDone=0;return} // automatic top-ups stay silent
@@ -461,7 +502,8 @@ function mixItems(n){
   const ids=studied(),dl=daily(),pools={},cross=[],later=[],rest=(id,i)=>!!dl?.resting?.(id,i);
   for(const id of ids){
     const all=practiceItems(id),order=dl?.order?dl.order(id):all.map((_,i)=>i);
-    pools[id]=[];for(const i of order){if(!all[i])continue;const o={tid:id,i,x:all[i]};if(rest(id,i))later.push(o);else(all[i].also?.length?cross:pools[id]).push(o)}
+    pools[id]=[];const varied=diversify(order.map(i=>({i})),2,o=>all[o.i]).map(o=>o.i);
+    for(const i of varied){if(!all[i])continue;const o={tid:id,i,x:all[i]};if(rest(id,i))later.push(o);else(all[i].also?.length?cross:pools[id]).push(o)}
     if(!pools[id].length)topUp(id);
   }
   const nx=ids.length>1?Math.round(n*.3):0,take=cross.slice(0,nx);
@@ -526,7 +568,7 @@ function renderPractice(id,only){
 }
 /* cfg: {key,title,items:[{tid,i,x}],mixed?,topicId?,back:{label,fn},onEnd?(summary),endPrimary?{label,fn}} */
 function session(cfg,viaRoute){
-  P={...cfg,idx:0,results:[]};
+  P={...cfg,items:spread(cfg.items||[]),idx:0,results:[]};
   if(cfg.test)closeRule(); // a contrôle is done without the fiche
   if(!viaRoute&&location.hash!=='#gs/'+cfg.key){location.hash='#gs/'+cfg.key;return}
   app().show('gpractice');window.scrollTo(0,0);renderExercise();
@@ -673,5 +715,5 @@ function init(){
   route();
 }
 window.TEF_TOPIC={init,open:(id,o)=>{origin=o||'grammar';go('#g/'+id)},copy:(id,o)=>{origin=o||'grammar';go('#c/'+id)},practice:id=>go('#gp/'+id),
-  session:(cfg)=>{origin='today';session(cfg,false);const t=window.TEF_DAILY?.ensureDay?.()?.topicId;if(t)topUp(t)},check,norm,practiceItems,isFlagged,levelOf,lessonLines,notebookLines:linesFor,ruleMatch,rulePanel,closeRule,queueAI,queued,topUp,aiQueued:queued,invalidate,unseenAI,mix,mixItems,studied,updatesOf,markCopied,notebookUpdates,invalidate,moreFor,unlimited,generateAI,route,current:()=>P&&{key:P.key,items:P.items.map(o=>({tid:o.tid,i:o.i,x:o.x})),idx:P.idx}};
+  session:(cfg)=>{origin='today';session(cfg,false);const t=window.TEF_DAILY?.ensureDay?.()?.topicId;if(t)topUp(t)},check,norm,practiceItems,answerKey,diversify,spread,overusedOf,isFlagged,levelOf,lessonLines,notebookLines:linesFor,ruleMatch,rulePanel,closeRule,queueAI,queued,topUp,aiQueued:queued,invalidate,unseenAI,mix,mixItems,studied,updatesOf,markCopied,notebookUpdates,invalidate,moreFor,unlimited,generateAI,route,current:()=>P&&{key:P.key,items:P.items.map(o=>({tid:o.tid,i:o.i,x:o.x})),idx:P.idx}};
 })();
