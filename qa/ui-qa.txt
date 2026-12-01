@@ -530,6 +530,35 @@ async function visible(page,selector){
       await rp.close();
     }
 
+    /* Mixed question (build 43): a question on two subjects opens both fiches (tabs), and once answered shows the rule of each. */
+    {
+      const mx=await browser.newPage({viewport:{width:1280,height:820}});
+      const xerr=[];mx.on("pageerror",e=>xerr.push(e.message));
+      await mx.goto(base,{waitUntil:"networkidle"});
+      const x={type:"fix",ai:true,also:["g5"],prompt:"J’aime beaucoup du fromage de chèvre, surtout quand il est fait dans une ferme local.",
+        answers:["J’aime beaucoup le fromage de chèvre, surtout quand il est fait dans une ferme locale."],explain:"Avec aimer, on emploie l’article défini pour un goût général, et l’adjectif s’accorde : une ferme locale."};
+      const ms=await mx.evaluate(x=>({g29:TEF_TOPIC.ruleMatch("g29",x)?.text,g5:TEF_TOPIC.ruleMatch("g5",x)?.text}),x);
+      assert.ok(ms.g29?.includes("goûts"),"du → le (aimer): the goûts row: "+ms.g29);
+      assert.ok(ms.g5?.startsWith("la plupart des adjectifs"),"local → locale: the « + e » row: "+ms.g5);
+      await mx.evaluate(x=>TEF_TOPIC.session({key:"qa-mixrule",title:"🎲 Mélange",mixed:true,topicId:null,items:[{tid:"g29",i:0,x}],back:{label:"Grammaire",fn:()=>{}}}),x);
+      assert.equal((await mx.locator("#exRule").textContent()).trim(),"📖 Fiches");
+      await mx.click("#exRule");
+      await visible(mx,"#rulePanel .rp-tabs");
+      assert.equal(await mx.locator("#rulePanel .rp-tab").count(),2,"one tab per subject");
+      assert.equal(await mx.locator("#rulePanel .rp-both").count(),0,"no rules box before answering");
+      await mx.fill("#exInput","J’aime beaucoup le fromage de chèvre, surtout quand il est fait dans une ferme local.");await mx.click("#exCheck");
+      await visible(mx,"#rulePanel .rp-both");
+      assert.equal(await mx.locator("#rulePanel .rp-both-item").count(),2,"a rule for each subject");
+      assert.ok((await mx.locator("#exRuleHit").textContent()).includes("les règles"));
+      await mx.click('#rulePanel .rp-both-item[data-rp-tab="g5"]');
+      await visible(mx,'#rulePanel .rp-tab[data-rp-tab="g5"][aria-selected="true"]');
+      assert.ok((await mx.locator("#rulePanel .rule-hit").first().textContent()).includes("la plupart des adjectifs"),"g5 tab highlights the « + e » row");
+      await mx.click('#rulePanel .rp-tab[data-rp-tab="g29"]');
+      assert.ok((await mx.locator("#rulePanel .rule-hit").first().textContent()).includes("goûts"),"g29 tab highlights the goûts row");
+      assert.deepEqual(xerr,[],"mixed rule panel page errors: "+xerr.join(" | "));
+      await mx.close();
+    }
+
     /* « Mais » column (build 31): exceptions written « (mais …) » get their own column; copies are not asked to recopy rows. */
     {
       const mp=await browser.newPage({viewport:{width:1280,height:820}});

@@ -198,14 +198,22 @@ function ruleMatch(tid,x){
   /* The words right around a gap (« ___ horaire ») say what the question is about. */
   const gap=String(x.prompt||'').split(/_{3,}/),near=new Set(gap.length>1?[...rWords(gap[0]).filter(w=>!RSTOP.has(w)).slice(-2),...rWords(gap[1]).filter(w=>!RSTOP.has(w)).slice(0,2)].map(rStem):[]);
   const ctx=new Set([...rWords(x.explain),...rWords(x.hint)].filter(w=>w.length>2&&!RSTOP.has(w)).map(rStem));
+  /* Agreement (build 43): an answer word that is a prompt word made feminine (ferme local → locale, long → longues) points to the
+     « Féminin des adjectifs » table: the irregular pair if it is listed, else the row whose ending fits, else « + e ». */
+  const FEM=[['er','ere'],['f','ve'],['x','se'],['eur','euse'],['eur','rice'],['el','elle'],['eil','eille'],['en','enne'],['on','onne'],['et','ette'],['et','ete']];
+  const pairs=[];for(const w0 of target){const w=w0.length>3?w0.replace(/s$/,''):w0;for(const p of before){if(p===w||p.length<3)continue;
+    if(w===p+'e')pairs.push({p,w,plain:true});else{const e=FEM.find(([m,f])=>p.endsWith(m)&&w.endsWith(f)&&p.slice(0,-m.length)===w.slice(0,-f.length));if(e)pairs.push({p,w,m:e[0]})}}}
+  const femBonus=t=>{const low=strip(t.toLowerCase()),[c0]=low.split(' | ');let b=0;
+    for(const q of pairs){if(low.includes(q.p+' → '+q.w))b=Math.max(b,4);else if(q.m&&c0.split(/[,;]\s*/).some(e=>e.trim()==='-'+q.m))b=Math.max(b,3.5);else if(q.plain&&/\+ e\b/.test(low))b=Math.max(b,2.5)}return b};
+  let inFem=false;
   /* « un ou une ? » (« ___ douleur »): only the gender table's row whose ending fits the noun; none → say so. */
   const choices=(x.choices||[]).map(c=>String(c).trim().toLowerCase().replace(/'/g,'’'));
   const genderQ=x.type==='mcq'&&choices.length>=2&&choices.every(c=>['un','une','le','la','l’'].includes(c));
   const noun=genderQ?((/_{3,}\s*([^\s(.,;!?]+)/.exec(String(x.prompt||''))||[])[1]||'').toLowerCase():'';
   let best=null,sec=-1,head=new Set(),inGender=false,gsec=-1;
   for(const l of lines){
-    if(l.k==='fh'){sec++;head=new Set(rWords(l.t).map(rStem));inGender=false;continue}
-    if(l.k==='fth'){inGender=/genre/i.test(l.t);if(inGender&&gsec<0)gsec=sec;continue}
+    if(l.k==='fh'){sec++;head=new Set(rWords(l.t).map(rStem));inGender=inFem=false;continue}
+    if(l.k==='fth'){inGender=/genre/i.test(l.t);inFem=/^masculin \| f[ée]minin/i.test(l.t);if(inGender&&gsec<0)gsec=sec;continue}
     if(genderQ){
       if(l.k!=='ftr'||!inGender||!noun)continue;
       const ends=l.t.split(' | ')[0].replace(/\([^)]*\)/g,'').split(/[,;]\s*/).map(e=>e.trim().toLowerCase()).filter(e=>/^-\S+$/.test(e)&&noun.endsWith(e.slice(1)));
@@ -219,22 +227,32 @@ function ruleMatch(tid,x){
     for(const [w,v] of tw)if(ws.has(w))sc+=v;
     for(const w of ctx)sc+=ws.has(w)?1:head.has(w)?.75:0;
     for(const w of near)if(ws.has(w))sc+=1.5;
+    if(inFem&&l.k==='ftr'&&pairs.length)sc+=femBonus(l.t);
     if(sc>(best?best.score:0))best={score:sc,key:l.key,sec,text:l.t,words:[...tw].filter(([,v])=>v>=2).map(([w])=>w)};
   }
   if(genderQ)return best||(gsec>=0?{score:0,key:null,sec:gsec,none:true,noun}:null);
   return best&&best.score>=2?best:null;
 }
 let RP=null;
-function rulePanel(tid,x,hit){
-  const F=ficheOf(tid);if(!F)return app().toast('Pas encore de fiche pour ce sujet.');
-  const m=ruleMatch(tid,x),hk=hit&&m?m.key:null,mk=(k,t)=>hk&&lineKey(k,t)===hk?' rule-hit':'';
+/* A question that mixes subjects (x.also, Mélange) has a fiche for each: tabs switch between them, and once it is answered a box
+   at the top gives the matching line of every subject, so each error's rule is in view (build 43). */
+const ruleTids=(tid,x)=>[...new Set([tid,...(x?.also||[])])].filter(id=>card(id)&&ficheOf(id));
+function rulePanel(tid,x,hit,show){
+  const tids=ruleTids(tid,x);if(!tids.length)return app().toast('Pas encore de fiche pour ce sujet.');
+  const cur=tids.includes(show)?show:tids[0],F=ficheOf(cur),many=tids.length>1;
+  const matches=new Map(tids.map(id=>[id,ruleMatch(id,x)]));
+  const m=matches.get(cur),hk=hit&&m?m.key:null,mk=(k,t)=>hk&&lineKey(k,t)===hk?' rule-hit':'';
   let el=$('#rulePanel');
   if(!el){el=document.createElement('aside');el.id='rulePanel';el.className='rule-panel';el.setAttribute('role','dialog');document.body.appendChild(el);
-    el.addEventListener('click',e=>{if(e.target.closest('[data-rp-close]'))closeRule()})}
-  el.setAttribute('aria-label','Fiche : '+card(tid).title);
-  el.innerHTML=`<div class="rp-head"><span class="rp-title">📖 ${esc(card(tid).title)}</span><button type="button" class="rp-x" data-rp-close aria-label="Fermer la fiche" title="Fermer (Échap)">×</button></div>
-    <div class="rp-body">${hit&&m?.none?`<p class="rp-miss">Pas de règle de terminaison pour « ${esc(m.noun)} » : ce nom s’apprend avec son article.</p>`:hit&&!m?'<p class="rp-miss">La ligne exacte n’a pas été trouvée : la règle est dans cette fiche.</p>':''}<article class="notebook rp-note"><div class="nb-fiche">${F.map((f,i)=>`<section data-sec="${i}"><h2>${ficheText(f.h)}</h2>${f.t?.head?.length?tableHTML(f.t,'nb-table nb-ftable',(k,t)=>mk(k==='thead'?'fth':'ftr',t)):''}${f.l?.length?`<ul class="nb-fl">${f.l.map(l=>`<li${clsAttr(mk('fl',l))}>${ficheText(l)}</li>`).join('')}</ul>`:''}</section>`).join('')}</div></article></div>`;
-  el.hidden=false;document.body.classList.add('rp-open');RP={tid,hit:!!hit};
+    el.addEventListener('click',e=>{if(e.target.closest('[data-rp-close]'))return closeRule();const t=e.target.closest('[data-rp-tab]');if(t&&RP)rulePanel(RP.tid,RP.x,RP.hit,t.dataset.rpTab)})}
+  el.setAttribute('aria-label','Fiche : '+card(cur).title);
+  const tabs=many?`<div class="rp-tabs" role="tablist" aria-label="Les sujets de cette question">${tids.map(id=>`<button type="button" role="tab" class="rp-tab" data-rp-tab="${id}" aria-selected="${id===cur}">${esc(card(id).title)}</button>`).join('')}</div>`:'';
+  const both=hit&&many?`<div class="rp-both"><p class="rp-both-h">Cette question mêle ${tids.length} sujets : une règle pour chacun.</p><ul>${tids.map(id=>{const r=matches.get(id);
+    const line=r?.text?ficheText(r.text.replace(/ \| /g,' · ')):r?.none?`« ${esc(r.noun)} » : pas de règle de terminaison, ce nom s’apprend avec son article.`:'La règle est dans cette fiche.';
+    return `<li><button type="button" class="rp-both-item${id===cur?' on':''}" data-rp-tab="${id}"><span class="rp-both-t">${esc(card(id).title)}</span><span class="rp-both-l">${line}</span></button></li>`}).join('')}</ul></div>`:'';
+  el.innerHTML=`<div class="rp-head"><span class="rp-title">📖 ${esc(many?'Fiches de la question':card(cur).title)}</span><button type="button" class="rp-x" data-rp-close aria-label="Fermer la fiche" title="Fermer (Échap)">×</button></div>${tabs}
+    <div class="rp-body">${both}${hit&&m?.none?`<p class="rp-miss">Pas de règle de terminaison pour « ${esc(m.noun)} » : ce nom s’apprend avec son article.</p>`:hit&&!m?'<p class="rp-miss">La ligne exacte n’a pas été trouvée : la règle est dans cette fiche.</p>':''}<article class="notebook rp-note"><div class="nb-fiche">${F.map((f,i)=>`<section data-sec="${i}"><h2>${ficheText(f.h)}</h2>${f.t?.head?.length?tableHTML(f.t,'nb-table nb-ftable',(k,t)=>mk(k==='thead'?'fth':'ftr',t)):''}${f.l?.length?`<ul class="nb-fl">${f.l.map(l=>`<li${clsAttr(mk('fl',l))}>${ficheText(l)}</li>`).join('')}</ul>`:''}</section>`).join('')}</div></article></div>`;
+  el.hidden=false;document.body.classList.add('rp-open');RP={tid,x,hit:!!hit,cur};
   const body=$('.rp-body',el),target=$('.rule-hit',el)||(m?$(`[data-sec="${m.sec}"]`,el):null);
   const hitEl=hk&&$('.rule-hit',el),want=new Set(m?.words||[]);
   if(hitEl&&want.size){ // inside the highlighted line, the very words of the answer
@@ -245,7 +263,7 @@ function rulePanel(tid,x,hit){
       n.replaceWith(frag)}
   }
   body.scrollTop=0;
-  if(target){const r=target.getBoundingClientRect(),b=body.getBoundingClientRect();body.scrollTop=Math.max(0,r.top-b.top-(hk?Math.min(120,b.height/4):6))}
+  if(target&&(!(hit&&many)||show)){const r=target.getBoundingClientRect(),b=body.getBoundingClientRect();body.scrollTop=Math.max(0,r.top-b.top-(hk?Math.min(120,b.height/4):6))}
 }
 function closeRule(){const el=$('#rulePanel');if(el){el.hidden=true;el.innerHTML=''}document.body.classList.remove('rp-open');RP=null}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&RP)closeRule()});
@@ -605,11 +623,11 @@ function renderExercise(){
   }
   const alsoT=(x.also||[]).map(id=>card(id)?.title).filter(Boolean);
   const topicChip=(P.mixed?`<span class="chip topic-chip">${esc([card(it.tid).title,...alsoT].join(' + '))}</span>`:alsoT.length?`<span class="chip topic-chip">+ ${esc(alsoT.join(' + '))}</span>`:'')+(x.ai?'<span class="chip ai-chip">IA</span>':x.gen?'<span class="chip ai-chip">auto</span>':'');
-  const ruleBtn=!P.test&&ficheOf(it.tid)?'<button type="button" class="rule-btn" id="exRule" title="Ouvrir la fiche de ce sujet">📖 Fiche</button>':'';
+  const nF=P.test?0:ruleTids(it.tid,x).length,ruleBtn=nF?`<button type="button" class="rule-btn" id="exRule" title="${nF>1?'Ouvrir les fiches de ces sujets':'Ouvrir la fiche de ce sujet'}">📖 ${nF>1?'Fiches':'Fiche'}</button>`:'';
   root.innerHTML=head()+`<div class="card exercise"><div class="exercise-top"><span class="kicker">${TYPE_LABEL[x.type]||''}</span><span class="ex-top-end">${topicChip}${ruleBtn}</span></div>${body}<div id="exFb"></div><div class="runner-nav" id="exNav" hidden><span></span><button class="btn" id="exNext">${P.idx<P.items.length-1?'Suivant ›':'Voir mon score'}</button></div></div>`;
   $('[data-lesson]',root).onclick=()=>P.back.fn();
   $('#exRule')&&($('#exRule').onclick=()=>RP?closeRule():rulePanel(it.tid,x,P.results.length>P.idx));
-  if(RP){if(!P.test&&ficheOf(it.tid))rulePanel(it.tid,x,false);else closeRule()}
+  if(RP){if(nF)rulePanel(it.tid,x,false);else closeRule()}
   if(P.test)$('.exercise-top .kicker',root)?.insertAdjacentHTML('afterend','<span class="chip test-chip">🎯 Contrôle · sans la fiche</span>');
   $('#exHint')&&($('#exHint').onclick=()=>{$('#exHintText').hidden=false;$('#exHint').hidden=true});
   $$('.accent-key',root).forEach(k=>k.onmousedown=e=>{e.preventDefault();const i=$('#exInput');if(!i)return;const s=i.selectionStart??i.value.length,en=i.selectionEnd??s;i.value=i.value.slice(0,s)+k.textContent+i.value.slice(en);i.selectionStart=i.selectionEnd=s+k.textContent.length;i.focus()});
@@ -658,7 +676,8 @@ function feedback(verdict,x,expected,diffHTML,others){
   const title={ok:'✓ Correct',accents:'≈ Presque : vérifie les accents',wrong:'✕ Pas tout à fait'}[verdict];
   $('#exFb').innerHTML=`<div class="feedback ex-feedback v-${verdict}"><strong>${title}</strong>${expected?`<div>Réponse attendue : ${expected}</div>`:''}${diffHTML?`<div class="diff">${diffHTML}</div>`:''}${others?.length?`<div class="muted">Aussi accepté : ${others.map(esc).join(' · ')}</div>`:''}${x.explain?`<div class="ex-explain">${esc(x.explain)}</div>`:''}</div>`;
   const cur=P.items[P.idx];
-  if(!P.test&&ficheOf(cur.tid)){$('#exFb .ex-feedback').insertAdjacentHTML('beforeend','<button type="button" class="link-btn rule-link" id="exRuleHit">📖 Voir la règle dans la fiche</button>');$('#exRuleHit').onclick=()=>rulePanel(cur.tid,cur.x,true);if(RP)rulePanel(cur.tid,cur.x,true)}
+  const nF=P.test?0:ruleTids(cur.tid,cur.x).length;
+  if(nF){$('#exFb .ex-feedback').insertAdjacentHTML('beforeend',`<button type="button" class="link-btn rule-link" id="exRuleHit">📖 ${nF>1?'Voir les règles dans les fiches':'Voir la règle dans la fiche'}</button>`);$('#exRuleHit').onclick=()=>rulePanel(cur.tid,cur.x,true);if(RP)rulePanel(cur.tid,cur.x,true)}
   if(!P.items[P.idx]?.x?.gen)$('#exFb').insertAdjacentHTML('beforeend','<button class="link-btn flag-btn" id="exFlag">Signaler une erreur dans cette question</button>');
   $('#exFlag')&&($('#exFlag').onclick=()=>{
     const it=P.items[P.idx],st=S();st.flags=st.flags||{};
