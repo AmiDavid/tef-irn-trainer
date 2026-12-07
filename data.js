@@ -137,7 +137,7 @@ window.TEF_DATA = {
       drill:{prompt:'Quand j’___ à Paris, je prenais souvent le métro.', choices:['ai habité','habitais','habiterai'], answer:1}
     },
     {
-      id:'g7', section:'Les modes', order:42, title:'Hypothèse avec si', status:'untested', short:'Si + imparfait → conditionnel présent pour une hypothèse.',
+      id:'g7', section:'Les modes', order:58, title:'Hypothèse avec si', status:'untested', short:'Si + imparfait → conditionnel présent pour une hypothèse.',
       details:'Pour une situation hypothétique au présent : si + imparfait, conditionnel présent. Si j’avais plus de temps, je suivrais deux cours. Pour une condition réelle ou possible : si + présent, puis présent, futur ou impératif selon le sens.',
       examples:['Si j’avais le temps, je viendrais.','Si je peux, je viendrai.'],
       mistakes:[
@@ -148,7 +148,7 @@ window.TEF_DATA = {
       drill:{prompt:'Si j’___ plus de temps, je suivrais deux cours.', choices:['aurais','avais','ai'], answer:1}
     },
     {
-      id:'g8', section:'Argumenter', order:63, title:'Connecteurs B2', status:'learning', short:'Relie les idées avec précision, sans empiler les connecteurs.',
+      id:'g8', section:'Argumenter', order:70, title:'Connecteurs B2', status:'learning', short:'Relie les idées avec précision, sans empiler les connecteurs.',
       details:'Cependant introduit une opposition ou une nuance ; pourtant marque une contradiction ou une concession ; en revanche met deux éléments en contraste ; en effet apporte une explication ou une justification ; par conséquent introduit une conséquence ; d’ailleurs ajoute un argument ou une précision. Au B2, le but est surtout de choisir le lien logique qui correspond exactement au rapport entre les idées.',
       examples:['C’est pratique. Cependant, c’est cher.','Il n’y a pas de métro ; par conséquent, beaucoup prennent la voiture.','Le projet est utile. D’ailleurs, il réduit le bruit.'],
       mistakes:[
@@ -159,7 +159,7 @@ window.TEF_DATA = {
       drill:{prompt:'Il n’y a pas de métro ; ___, beaucoup prennent la voiture.', choices:['par conséquent','cependant','tandis que'], answer:0}
     },
     {
-      id:'g9', section:'Les pronoms', order:33, title:'Pronoms relatifs : qui, que, dont, où', status:'untested', short:'Choisis le pronom selon sa fonction dans la proposition.',
+      id:'g9', section:'Les pronoms', order:20, title:'Pronoms relatifs : qui, que, dont, où', status:'untested', short:'Choisis le pronom selon sa fonction dans la proposition.',
       details:'« qui » est sujet ; « que » est complément d’objet direct ; « dont » remplace un complément introduit par « de » ; « où » renvoie à un lieu ou à un moment. Avec « à », on peut employer « auquel / à laquelle / auxquels / auxquelles » pour une chose, ou « à qui » pour une personne : C’est l’examen auquel je me prépare.',
       examples:['Le livre qui est ici','Le livre que je lis','Le sujet dont je parle','La ville où j’habite','L’examen auquel je me prépare'],
       mistakes:[
@@ -171,7 +171,7 @@ window.TEF_DATA = {
       drill:{prompt:'Le sujet ___ je parle est important.', choices:['que','dont','qui'], answer:1}
     },
     {
-      id:'g10', section:'Les pronoms', order:27, title:'Y et en', status:'untested', short:'« y » remplace souvent un lieu ou « à + chose » ; « en » remplace souvent « de + chose » ou une quantité.',
+      id:'g10', section:'Les pronoms', order:19, title:'Y et en', status:'untested', short:'« y » remplace souvent un lieu ou « à + chose » ; « en » remplace souvent « de + chose » ou une quantité.',
       details:'« y » remplace souvent un complément de lieu ou un complément introduit par « à » lorsqu’il s’agit d’une chose : J’y vais ; j’y pense. « en » remplace souvent un complément introduit par « de » ou une quantité : J’en parle ; j’en voudrais deux. Pour des personnes, on emploie généralement un pronom adapté à la construction du verbe.',
       examples:['J’y vais demain.','J’en ai besoin.','J’en voudrais deux.'],
       mistakes:[

@@ -1,7 +1,7 @@
 /* g34 — Exprimer la durée : depuis, il y a, pendant, dans, en (card, lesson, 12 practice, 28 bank questions) */
 (()=>{const B=window.TEF_BANK=window.TEF_BANK||{};
 (B.grammar=B.grammar||[]).push({
-  id:"g34", section:"Les prépositions", order:19, title:"Exprimer la durée : depuis, il y a, pendant, dans, en", status:"untested",
+  id:"g34", section:"Les prépositions", order:22, title:"Exprimer la durée : depuis, il y a, pendant, dans, en", status:"untested",
   short:"Depuis + présent (ça continue), il y a + passé (= ago), pendant (durée), dans (= in, futur), en (temps nécessaire).",
   details:"Depuis + date ou durée indique une situation commencée dans le passé qui continue : J’habite ici depuis 2020 / depuis trois ans (présent). Il y a + durée situe une action passée (= ago) : Je suis arrivé il y a trois ans. Pendant mesure une durée (J’ai travaillé là pendant deux ans). Dans + durée situe une action future à partir de maintenant (Je pars dans une semaine). En + durée indique le temps nécessaire pour faire quelque chose (J’ai fait le trajet en vingt minutes). Pour + durée exprime une durée prévue (Je pars pour un mois).",
   examples:["J’apprends le français depuis deux ans.","Je suis arrivé en France il y a cinq ans.","Le train part dans dix minutes.","J’ai lu ce livre en une semaine."],

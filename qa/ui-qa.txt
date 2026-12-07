@@ -296,6 +296,17 @@ async function visible(page,selector){
     course=await page.evaluate(()=>TEF_APP.S.course);
     assert.equal(course.day.n,2);assert.ok(course.day.carried);
     assert.ok((await page.locator("#lessonDay").textContent()).includes("On reprend la leçon d’hier"));
+    /* Build 46: switching to another subject keeps the steps done on the first one; they come back with it. */
+    {const day2=course.day.topicId;
+    await page.evaluate(()=>TEF_DAILY.mark("read"));
+    const other=await page.evaluate(d=>TEF_DAILY&&[...document.querySelectorAll("#lessonDay [data-choose]")].map(b=>b.dataset.choose).find(x=>x!==d),day2);
+    await page.evaluate(id=>document.querySelector(`#lessonDay [data-choose="${id}"]`).click(),other);
+    course=await page.evaluate(()=>TEF_APP.S.course);
+    assert.equal(course.day.topicId,other);assert.ok(!course.day.read&&course.parked[day2].read,"the left subject is parked with its steps");
+    await page.evaluate(id=>document.querySelector(`#lessonDay [data-choose="${id}"]`).click(),day2);
+    course=await page.evaluate(()=>TEF_APP.S.course);
+    assert.equal(course.day.topicId,day2);assert.ok(course.day.read&&!course.parked[day2]&&!course.parked[other],"its steps come back");
+    await page.evaluate(()=>{TEF_APP.S.course.day.carried=true;TEF_APP.save();TEF_DAILY.render()});}
     /* A lesson copied before build 19 (no record of what was copied): the lines added since are highlighted until acknowledged. */
     await page.evaluate(()=>{TEF_APP.S.course.done.g4={date:"2026-11-08"};if(TEF_APP.S.copied)delete TEF_APP.S.copied.g4;TEF_DAILY.render()});
     const g4new=await page.evaluate(()=>TEF_TOPIC.updatesOf("g4").length);

@@ -1,7 +1,7 @@
 /* g35 — Les adverbes en -ment : formation et place (card, lesson, 12 practice, 28 bank questions) */
 (()=>{const B=window.TEF_BANK=window.TEF_BANK||{};
 (B.grammar=B.grammar||[]).push({
-  id:"g35", section:"Les déterminants et accords", order:22, title:"Les adverbes en -ment : formation et place", status:"untested",
+  id:"g35", section:"Les déterminants et accords", order:23, title:"Les adverbes en -ment : formation et place", status:"untested",
   short:"Féminin de l’adjectif + -ment (lente → lentement) ; -ant → -amment, -ent → -emment ; j’ai bien compris.",
   details:"On forme la plupart des adverbes en ajoutant -ment au féminin de l’adjectif : lent → lente → lentement, heureux → heureuse → heureusement. Si l’adjectif masculin se termine par une voyelle (-ai, -é, -i, -u), on ajoute -ment au masculin : vrai → vraiment, poli → poliment (mais fou → follement, nouveau → nouvellement). Les adjectifs en -ant et -ent donnent -amment et -emment (courant → couramment, évident → évidemment ; mais lent → lentement). Quelques irréguliers : bon → bien, mauvais → mal, gentil → gentiment, bref → brièvement, précis → précisément. L’adverbe se place après le verbe conjugué ; aux temps composés, les adverbes courts vont entre l’auxiliaire et le participe.",
   examples:["Parlez lentement, s’il vous plaît.","Il parle couramment trois langues.","Évidemment, nous vous rembourserons.","J’ai bien compris la consigne."],

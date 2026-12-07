@@ -17,7 +17,7 @@
     ]
   },
   {
-    id:"g12", section:"Les temps", order:18, title:"Passé composé : avoir ou être, et accord du participe", status:"untested",
+    id:"g12", section:"Les temps", order:17, title:"Passé composé : avoir ou être, et accord du participe", status:"untested",
     short:"Être avec les verbes de mouvement et les pronominaux ; l’accord du participe dépend de l’auxiliaire.",
     details:"La plupart des verbes forment le passé composé avec avoir. Une quinzaine de verbes, surtout de mouvement ou de changement d’état (aller, venir, arriver, partir, entrer, sortir, monter, descendre, naître, mourir, rester, tomber, retourner, devenir…), ainsi que tous les verbes pronominaux, se conjuguent avec être. Avec être, le participe passé s’accorde en général avec le sujet : elle est partie, nous nous sommes inscrits. Avec avoir, il ne s’accorde jamais avec le sujet, mais avec le complément d’objet direct lorsque celui-ci est placé avant le verbe : la lettre que j’ai écrite, ces films, je les ai vus. Monter, descendre, sortir, rentrer, retourner et passer prennent avoir quand ils ont un COD : j’ai sorti la poubelle.",
     examples:["Ma sœur est arrivée à Lyon hier soir.","Nous nous sommes inscrits au cours du soir.","Les documents que vous m’avez envoyés sont complets.","J’ai sorti la poubelle avant de partir."],
@@ -34,7 +34,7 @@
     ]
   },
   {
-    id:"g13", section:"Les temps", order:45, title:"Le plus-que-parfait", status:"untested",
+    id:"g13", section:"Les temps", order:40, title:"Le plus-que-parfait", status:"untested",
     short:"Une action passée antérieure à une autre action passée : avais/étais + participe passé.",
     details:"Le plus-que-parfait se forme avec l’auxiliaire avoir ou être à l’imparfait, suivi du participe passé : j’avais fini, elle était partie. Il exprime une action accomplie avant un autre moment du passé : Quand je suis arrivé, le film avait déjà commencé. Le choix de l’auxiliaire et les règles d’accord sont les mêmes qu’au passé composé. On l’emploie aussi pour exprimer un regret (Si seulement j’avais su !) et dans le discours rapporté au passé (Il m’a dit qu’il avait déménagé). Des indicateurs comme déjà, la veille ou auparavant l’accompagnent souvent.",
     examples:["Quand je suis arrivé à la gare, le train était déjà parti.","Elle a réussi l’examen parce qu’elle avait beaucoup révisé.","Je lui ai rendu le livre qu’il m’avait prêté.","Si seulement j’avais su plus tôt !"],
@@ -68,7 +68,7 @@
     ]
   },
   {
-    id:"g15", section:"Les pronoms", order:24, title:"Pronoms COD et COI : le, la, les, lui, leur", status:"untested",
+    id:"g15", section:"Les pronoms", order:18, title:"Pronoms COD et COI : le, la, les, lui, leur", status:"untested",
     short:"Le, la, les remplacent un COD ; lui, leur remplacent « à + personne ».",
     details:"Le pronom complément d’objet direct (le, la, l’, les) remplace un complément construit sans préposition : Je vois Marie → Je la vois. Le pronom complément d’objet indirect (lui, leur) remplace une personne introduite par à : Je parle à mes voisins → Je leur parle. Il faut donc connaître la construction du verbe : on aide quelqu’un (COD : je l’aide), mais on téléphone à quelqu’un (COI : je lui téléphone). Le pronom se place devant le verbe conjugué, devant l’auxiliaire au passé composé (je lui ai écrit), ou devant l’infinitif dont il dépend (je vais l’appeler). Le pronom leur est invariable, contrairement au déterminant possessif leurs.",
     examples:["Ce livre ? Je l’ai déjà lu.","J’ai appelé ma propriétaire et je lui ai expliqué le problème.","Mes collègues ? Je leur envoie le rapport demain.","Je vais les inviter samedi soir."],
@@ -136,7 +136,7 @@
     ]
   },
   {
-    id:"g19", section:"Les modes", order:78, title:"Conditionnel passé et si + plus-que-parfait", status:"untested",
+    id:"g19", section:"Les modes", order:41, title:"Conditionnel passé et si + plus-que-parfait", status:"untested",
     short:"Si + plus-que-parfait → conditionnel passé : hypothèse sur le passé, regret ou reproche.",
     details:"Le conditionnel passé se forme avec avoir ou être au conditionnel présent, suivi du participe passé : j’aurais aimé, elle serait venue. Il exprime une hypothèse non réalisée dans le passé, avec si + plus-que-parfait : Si j’avais su, je serais venu plus tôt. Il sert aussi à exprimer un regret (J’aurais dû accepter ce poste) ou un reproche (Tu aurais pu me prévenir !). Comme le conditionnel présent, il peut présenter un fait passé non confirmé : L’incendie aurait été causé par un court-circuit. On peut également croiser les époques : Si j’avais accepté ce poste, je vivrais aujourd’hui à Lyon. Dans tous les cas, on ne met jamais de conditionnel juste après si.",
     examples:["Si nous étions partis plus tôt, nous n’aurions pas raté le train.","J’aurais aimé suivre cette formation l’an dernier.","Tu aurais dû m’en parler avant.","Si j’avais appris le français plus jeune, je serais bilingue aujourd’hui."],
@@ -238,7 +238,7 @@
     ]
   },
   {
-    id:"g25", section:"La phrase complexe", order:72, title:"Le gérondif", status:"untested",
+    id:"g25", section:"La phrase complexe", order:59, title:"Le gérondif", status:"untested",
     short:"En + participe présent : simultanéité, manière, moyen ou condition, avec le même sujet.",
     details:"Le gérondif se forme avec en + participe présent ; le participe présent se construit sur le radical de nous au présent + -ant : nous prenons → en prenant. Trois formes sont irrégulières : en étant, en ayant, en sachant. Il exprime la simultanéité (Il écoute la radio en conduisant), la manière ou le moyen (On apprend en pratiquant) ou la condition (En partant tôt, tu éviteras les bouchons). Le sujet du gérondif doit être le même que celui du verbe principal : En arrivant, j’ai vu Paul signifie que c’est moi qui arrive. Tout en souligne la simultanéité ou une opposition : Tout en reconnaissant ses qualités, je reste prudent.",
     examples:["J’ai trouvé ce travail en lisant les petites annonces.","En prenant le train, tu arriveras plus vite.","Elle prépare le dîner en écoutant la radio.","Tout en reconnaissant les avantages du projet, je reste prudent."],
