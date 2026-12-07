@@ -540,6 +540,8 @@ body.rp-open .rule-btn{border-color:var(--brand);color:var(--brand)}
 .rule-panel .nb-ftable th,.rule-panel .nb-ftable td{line-height:22px;padding-top:4px;padding-bottom:4px}
 .notebook li.rule-hit,.notebook tr.rule-hit td{background:rgba(255,214,10,.5)}
 .notebook li.rule-hit{box-shadow:0 0 0 3px rgba(255,214,10,.5);border-radius:2px}
+.notebook li.rule-also,.notebook tr.rule-also td{background:rgba(255,214,10,.22)}
+.notebook li.rule-also{box-shadow:0 0 0 3px rgba(255,214,10,.22)}
 @media(min-width:1000px){body.rp-open .layout{max-width:none;margin:0 450px 0 0}}
 @media(max-width:999px){.rule-panel{top:auto;left:0;width:auto;height:min(62vh,560px);border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -18px 40px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom)}
   body.rp-open .layout{padding-bottom:calc(64vh + 20px)}}

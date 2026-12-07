@@ -79,7 +79,8 @@ g12:[
     "Avec un COD → *avoir* : elle *a* descendu l’escalier ; sans COD : elle *est* descendue."
   ]},
   {h:"L’accord du participe",tab:0,l:[
-    "Avec en, pas d’accord (des pommes, j’en ai acheté) ; une femme écrit je suis *arrivée*."
+    "Avec en, pas d’accord (des pommes, j’en ai acheté) ; une femme écrit je suis *arrivée*.",
+    "Pronominal dont le pronom est COI (se parler, se téléphoner, se succéder) : *pas d’accord*, elles se sont *parlé*."
   ]},
   {h:"Participes passés à connaître",tab:1,l:[
     "Adverbes courts entre l’auxiliaire et le participe : j’ai *déjà* payé, il a *bien* compris, je n’ai *pas encore* reçu."

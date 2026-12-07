@@ -196,8 +196,65 @@ function markCopied(id,mode){const st=S();let m=mode||nbMode();if(m==='fiche'&&!
 const RSTOP=new Set('le la les l un une des de du d au aux a et ou en est sont etre avoir ai as ont ce cet cette ces qui que qu quoi dont ne n pas plus se s sa son ses mon ma mes ton ta tes il elle ils elles on nous vous je j tu me m te t lui leur leurs y dans par pour sur avec sans tres mais donc car si comme tout tous toute toutes'.split(' '));
 const rWords=t=>strip(String(t||'').toLowerCase()).replace(/[’']/g,' ').match(/[a-zœæ]+/g)||[];
 const rStem=w=>{if(w.length>3)w=w.replace(/[sx]$/,'');if(w.length>3)w=w.replace(/e$/,'');return w};
+/* Passé composé (build 45): words alone send « prises » to « prendre → pris ». When the fiche has the « Situation | Exemple |
+   Accord ? » table, the answer sentence is read instead: auxiliary, pronominal or not, participle agreed or not, COD placed
+   before (que, l’, les) or « en ». That picks the situation row; an irregular participle's row is lit as well (m.also). */
+const PC_AUX={ai:'a',as:'a',a:'a',avons:'a',avez:'a',ont:'a',suis:'e',es:'e',est:'e',sommes:'e',etes:'e',sont:'e'};
+const PC_ADV=new Set('ne n pas plus jamais deja bien mal beaucoup toujours encore rien tout trop vraiment souvent vite tres enfin aussi meme'.split(' '));
+const PC_REFL=new Set(['me','m','te','t','se','s']);
+const PC_COI=new Set(['parle','telephone','succede','souri','plu','menti','ressemble','nui','suffi','succede','ecrit','dit','demande','repondu']);
+const PC_DET=new Set('le la les l un une des du de d sa son ses leur leurs mon ma mes ton ta tes notre nos votre vos ce cet cette ces'.split(' '));
+const PC_MOVE=new Set(['monte','descendu','sorti','rentre','retourne','passe']);
+const PC_SUBJ=new Set(['j','je','tu','il','elle','on','nous','vous','ils','elles']);
+function pcBase(p){ // the participle without agreement (prises → pris, allées → allé), and whether it agreed
+  if(/ées?$|és$/.test(p))return {base:p.replace(/(é)(es?|s)$/,'$1'),agreed:true};
+  if(/es?$/.test(p)&&p.length>3)return {base:p.replace(/es?$/,''),agreed:true};
+  if(/s$/.test(p)&&!/(pr|m|ass)is$/.test(p)&&p.length>3)return {base:p.slice(0,-1),agreed:true};
+  return {base:p,agreed:false};
+}
+function pcMatch(tid,x,lines){
+  let sec=-1,acc=null,parts=null;const rows=[],flines=[];
+  for(const l of lines){if(l.k==='fh'){sec++;continue}
+    if(l.k==='fth'){acc=/^situation \| exemple \| accord/i.test(l.t)?'acc':/^terminaison \| verbes/i.test(l.t)?'pp':null;continue}
+    if(l.k==='ftr'&&acc)rows.push({...l,sec,tab:acc});else if(l.k==='fl')flines.push({...l,sec})}
+  const acRows=rows.filter(r=>r.tab==='acc');if(acRows.length<4)return null;
+  const answer=x.type==='mcq'?(x.choices||[])[x.answer]:(x.answers||[])[0]||(x.words||[]).join(' ');
+  const prompt=String(x.prompt||''),full=/_{3,}/.test(prompt)?prompt.replace(/_{3,}/,answer||''):String(answer||'');
+  const toks=t=>String(t).toLowerCase().replace(/[’']/g,' ').match(/[a-zàâäçéèêëîïôöûùüÿœæ]+/g)||[];
+  const T=toks(full),bare=w=>strip(w),inPrompt=new Set(toks(prompt));
+  const cands=[];
+  T.forEach((w,i)=>{const aux=PC_AUX[bare(w)];if(!aux)return;let j=i+1;while(j<T.length&&(PC_ADV.has(bare(T[j]))||PC_SUBJ.has(bare(T[j]))))j++;const p=T[j];
+    if(!p||bare(p)==='ete'||PC_AUX[bare(p)]||PC_DET.has(bare(p)))return;
+    if(!/(é|ée|ées|és|i|ie|ies|is|ise|ises|it|ite|ites|u|ue|ues|us|û|ert|erte|ertes|erts|int|inte|intes|ints|ort|orte|orts|ortes)$/.test(p))return;
+    cands.push({i,aux,p,j})});
+  if(!cands.length)return null;
+  const c=cands.find(k=>!inPrompt.has(k.p))||cands[0];
+  const {base,agreed}=pcBase(c.p),b=bare(base),prev=bare(T[c.i-1]||''),prev2=bare(T[c.i-2]||''),next=bare(T[c.j+1]||'');
+  const refl=c.aux==='e'&&(PC_REFL.has(prev)||((prev==='nous'||prev==='vous')&&prev2===prev)||(PC_REFL.has(prev2)&&prev==='ne'));
+  const row=re=>acRows.find(r=>re.test(strip(r.t.split(' | ')[0].toLowerCase())));
+  let hit=null,primaryPP=false;
+  if(c.aux==='e'&&refl){
+    if(agreed)hit=row(/^pronominal, pronom cod/);
+    else if(PC_DET.has(next)||(b==='rendu'&&next==='compte'))hit=row(/^pronominal \+ cod/);
+    else if(PC_COI.has(b))hit=flines.find(l=>/pronominal/i.test(l.t)&&/\bcoi\b/i.test(l.t))||row(/^pronominal \+ cod/);
+    else hit=row(/^pronominal, pronom cod/);
+  }else if(c.aux==='e')hit=row(/^verbe de mouvement/);
+  else if(agreed||['l','le','la','les'].includes(prev)||(['que','qu'].includes(prev2)&&PC_SUBJ.has(prev)))hit=row(/^avoir \+ cod/);
+  else if(prev==='en'||prev2==='en')hit=flines.find(l=>/avec en/i.test(strip(l.t.toLowerCase())))||row(/^avoir, sans/);
+  else if(PC_MOVE.has(b))hit=row(/^monter/);
+  else{hit=row(/^avoir, sans/);primaryPP=true}
+  if(!hit)return null;
+  /* The participle's own row, when it is listed (-é rows of -er verbs are not: they are regular). */
+  const ppRe=new RegExp('→ '+base.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-zàâäçéèêëîïôöûùüÿ])','i');
+  const pp=rows.find(r=>r.tab==='pp'&&ppRe.test(r.t))||null;
+  const mk=(l,words)=>({score:9,key:l.key,sec:l.sec,text:l.t,words});
+  const ppHit=pp&&mk(pp,[rStem(strip(base))]);
+  if(primaryPP&&ppHit)return {...ppHit,also:mk(hit,[])};
+  return {...mk(hit,agreed?[rStem(strip(c.p))]:[]),also:ppHit};
+}
 function ruleMatch(tid,x){
   const lines=ficheLines(tid);if(!lines.length||!x)return null;
+  const pc=pcMatch(tid,x,lines);if(pc)return pc;
   const answer=x.type==='mcq'?(x.choices||[])[x.answer]:(x.answers||[])[0]||(x.words||[]).join(' ');
   const before=new Set(rWords(x.prompt));
   let target=rWords(answer).filter(w=>!before.has(w));if(!target.length)target=rWords(answer);
@@ -249,7 +306,7 @@ function rulePanel(tid,x,hit,show){
   const tids=ruleTids(tid,x);if(!tids.length)return app().toast('Pas encore de fiche pour ce sujet.');
   const cur=tids.includes(show)?show:tids[0],F=ficheOf(cur),many=tids.length>1;
   const matches=new Map(tids.map(id=>[id,ruleMatch(id,x)]));
-  const m=matches.get(cur),hk=hit&&m?m.key:null,mk=(k,t)=>hk&&lineKey(k,t)===hk?' rule-hit':'';
+  const m=matches.get(cur),hk=hit&&m?m.key:null,ak=hk&&m.also?m.also.key:null,mk=(k,t)=>{if(!hk)return '';const lk=lineKey(k,t);return lk===hk?' rule-hit':lk===ak?' rule-hit rule-also':''};
   let el=$('#rulePanel');
   if(!el){el=document.createElement('aside');el.id='rulePanel';el.className='rule-panel';el.setAttribute('role','dialog');document.body.appendChild(el);
     el.addEventListener('click',e=>{if(e.target.closest('[data-rp-close]'))return closeRule();const t=e.target.closest('[data-rp-tab]');if(t&&RP)rulePanel(RP.tid,RP.x,RP.hit,t.dataset.rpTab)})}
@@ -261,8 +318,8 @@ function rulePanel(tid,x,hit,show){
   el.innerHTML=`<div class="rp-head"><span class="rp-title">📖 ${esc(many?'Fiches de la question':card(cur).title)}</span><button type="button" class="rp-x" data-rp-close aria-label="Fermer la fiche" title="Fermer (Échap)">×</button></div>${tabs}
     <div class="rp-body">${both}${hit&&m?.none?`<p class="rp-miss">Pas de règle de terminaison pour « ${esc(m.noun)} » : ce nom s’apprend avec son article.</p>`:hit&&!m?'<p class="rp-miss">La ligne exacte n’a pas été trouvée : la règle est dans cette fiche.</p>':''}<article class="notebook rp-note"><div class="nb-fiche">${F.map((f,i)=>`<section data-sec="${i}"><h2>${ficheText(f.h)}</h2>${f.t?.head?.length?tableHTML(f.t,'nb-table nb-ftable',(k,t)=>mk(k==='thead'?'fth':'ftr',t)):''}${f.l?.length?`<ul class="nb-fl">${f.l.map(l=>`<li${clsAttr(mk('fl',l))}>${ficheText(l)}</li>`).join('')}</ul>`:''}</section>`).join('')}</div></article></div>`;
   el.hidden=false;document.body.classList.add('rp-open');RP={tid,x,hit:!!hit,cur};
-  const body=$('.rp-body',el),target=$('.rule-hit',el)||(m?$(`[data-sec="${m.sec}"]`,el):null);
-  const hitEl=hk&&$('.rule-hit',el),want=new Set(m?.words||[]);
+  const body=$('.rp-body',el),target=$('.rule-hit:not(.rule-also)',el)||(m?$(`[data-sec="${m.sec}"]`,el):null);
+  for(const [hitEl,want] of [[hk&&$('.rule-hit:not(.rule-also)',el),new Set(m?.words||[])],[ak&&$('.rule-also',el),new Set(m?.also?.words||[])]])
   if(hitEl&&want.size){ // inside the highlighted line, the very words of the answer
     const tw=document.createTreeWalker(hitEl,NodeFilter.SHOW_TEXT),nodes=[];for(let n;(n=tw.nextNode());)nodes.push(n);
     for(const n of nodes){const parts=n.data.split(/(\p{L}+)/u);if(!parts.some(p=>want.has(rStem(strip(p.toLowerCase())))))continue;

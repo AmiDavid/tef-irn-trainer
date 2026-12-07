@@ -510,6 +510,24 @@ async function visible(page,selector){
       assert.ok(found.gen.overlap<=1,"the next automatic series brings new questions: "+found.gen.overlap+" repeated");
       assert.ok(found.poss&&/^possessif, /.test(found.poss.hint)&&["mon","ton","son","ma","ta","sa"].includes(found.poss.answers[0]),"possessive drills: "+JSON.stringify(found.poss));
       assert.ok(found.hit/found.n>=0.85,`most questions find their rule (${found.hit}/${found.n})`);
+      /* Build 45: passé composé questions point to their situation in the accord table; an irregular participle's row is lit too. */
+      const pc=await rp.evaluate(()=>{const all=TEF_TOPIC.practiceItems("g12"),get=f=>{const i=all.findIndex(f);const m=i<0?null:TEF_TOPIC.ruleMatch("g12",all[i]);return m&&{i,t:m.text,also:m.also&&m.also.text}};
+        return {prises:get(x=>/photos que j’ai/.test(x.prompt||"")),allés:get(x=>/mes parents ___ au cinéma/.test(x.prompt||"")),levée:get(x=>/elle ___ à 7 heures/.test(x.prompt||"")),
+          parlé:get(x=>/Mes voisines se sont/.test(x.prompt||"")),poignet:get(x=>/le poignet/.test(x.prompt||"")),linge:get(x=>/le linge/.test(x.prompt||"")),
+          fait:get(x=>/leurs devoirs avant/.test(x.prompt||"")),en:get(x=>/nous en avons/.test(x.prompt||""))}});
+      assert.ok(pc.prises?.t.startsWith("Avoir + COD placé avant")&&pc.prises.also?.includes("prendre → pris"),"prises → COD avant, + prendre → pris: "+JSON.stringify(pc.prises));
+      assert.ok(pc.allés?.t.startsWith("Verbe de mouvement + être"),"sont allés: "+pc.allés?.t);
+      assert.ok(pc.levée?.t.startsWith("Pronominal, pronom COD"),"s’est levée: "+pc.levée?.t);
+      assert.ok(/COI/.test(pc.parlé?.t||""),"se sont parlé → pronoun COI line: "+pc.parlé?.t);
+      assert.ok(pc.poignet?.t.startsWith("Pronominal + COD après"),"s’est cassé le poignet: "+pc.poignet?.t);
+      assert.ok(pc.linge?.t.startsWith("Monter, sortir"),"a rentré le linge: "+pc.linge?.t);
+      assert.ok(pc.fait?.t.includes("faire → fait")&&pc.fait.also?.startsWith("Avoir, sans COD"),"ont fait → the participle row: "+JSON.stringify(pc.fait));
+      assert.ok(/^Avec en/.test(pc.en?.t||""),"en avons reçu → the en line: "+pc.en?.t);
+      await rp.evaluate(i=>{const x=TEF_TOPIC.practiceItems("g12")[i];TEF_TOPIC.rulePanel("g12",x,true)},pc.prises.i);
+      await visible(rp,"#rulePanel .nb-fiche");
+      assert.ok((await rp.locator("#rulePanel .rule-hit:not(.rule-also)").innerText()).includes("COD placé avant"),"the accord row is lit");
+      assert.ok((await rp.locator("#rulePanel .rule-also").innerText()).includes("prendre → pris"),"the participle row is lit too");
+      await rp.evaluate(()=>TEF_TOPIC.closeRule());
       await rp.evaluate(i=>{const x=TEF_TOPIC.practiceItems("g5")[i];TEF_TOPIC.session({key:"qa-rule",title:"Genre et accord",topicId:"g5",items:[{tid:"g5",i,x},{tid:"g5",i,x}],back:{label:"Genre et accord",fn:()=>{}}})},found.longues.i);
       await visible(rp,"#exRule");
       await rp.click("#exRule");
