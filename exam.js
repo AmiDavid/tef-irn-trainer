@@ -59,9 +59,10 @@ function prodEstimate(skill){
   return {level:norm(rows[rows.length-1].level),readiness:avg,note:`${rows.length} correction${rows.length>1?'s':''} IA récente${rows.length>1?'s':''}`};
 }
 function skillEstimates(){
-  return D().profile.skills.map(s=>{
+  const P=window.TEF_PROFILE,profile=D().profile||{};
+  return (profile.skills||[]).map(s=>{
     const e=(s.id==='reading'||s.id==='listening')?compEstimate(s.id):prodEstimate(s.id);
-    if(!e)return {...s,note:'Diagnostic du '+new Date(D().profile.diagnosticDate).toLocaleDateString('fr-FR')};
+    if(!e)return P.scored(s)?{...s,note:P.seedNote(profile)}:{...s,level:'à évaluer',readiness:0,status:'priority',note:''};
     const b2=['B2','B2+','C1','C2'].includes(e.level);
     return {...s,level:e.level,readiness:Math.max(3,Math.min(100,e.readiness)),status:b2?'strength':'priority',note:e.note};
   });

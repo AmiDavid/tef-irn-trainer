@@ -227,3 +227,31 @@ window.TEF_DATA = {
     {id:'q4', title:'Atteindre 80% sur de/des', target:5, progress:1}
   ]
 };
+
+// Profile helpers. They must work when the profile has no name, no diagnostic date and no scores
+// (the neutral first run), and they are plain functions so that tests/firstrun.test.cjs can run them.
+window.TEF_PROFILE = {
+  greeting(hour, name) {
+    const hello = (hour >= 18 || hour < 5) ? 'Bonsoir' : 'Bonjour';
+    const n = String(name || '').trim();
+    return n ? hello + ', ' + n : hello;
+  },
+  scored(skill) { return Boolean(skill) && Number.isFinite(skill.readiness); },
+  seedNote(profile) {
+    const t = profile && profile.diagnosticDate ? new Date(profile.diagnosticDate) : null;
+    return t && !isNaN(t) ? 'Diagnostic du ' + t.toLocaleDateString('fr-FR') : 'à évaluer';
+  },
+  // What in the default data belongs to one person. An empty list means the defaults are neutral.
+  personal(data) {
+    const p = (data && data.profile) || {}, out = [];
+    if (p.name) out.push('profile.name');
+    if (p.diagnosticDate) out.push('profile.diagnosticDate');
+    for (const s of p.skills || []) {
+      if (s.readiness != null) out.push('profile.skills.' + s.id + '.readiness');
+      if (s.level) out.push('profile.skills.' + s.id + '.level');
+    }
+    if ((p.priorities || []).length) out.push('profile.priorities');
+    if (((data && data.errors) || []).length) out.push('errors');
+    return out;
+  }
+};
