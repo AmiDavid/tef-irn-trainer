@@ -8,7 +8,7 @@ $('#mobileMoreBtn')?.addEventListener('click',()=>{
       <button class="choice" data-more-view="scan">📷 Scanner le cours</button>
       <button class="choice" data-more-view="mock">🧪 Examens</button>
       <button class="choice" data-more-view="tutor">💬 Mon tuteur</button>
-      <button class="choice" data-more-view="official">🏛️ TEF officiel</button>
+      <button class="choice" data-more-view="official">🏛️ Infos examen</button>
     </div>`);
   setTimeout(()=>$$('[data-more-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.moreView;close();show(v)}),0);
 });

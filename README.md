@@ -1,11 +1,13 @@
 # TEF B2 Coach — v2
 
+> Independent practice tool, not affiliated with or endorsed by CCI Paris Île-de-France / Le français des affaires, the organiser of the TEF IRN. TEF and TEF IRN are exams of the CCI Paris Île-de-France.
+
 A mobile-first PWA for personal TEF IRN preparation. The initial learner profile is seeded from the 30 Sep 2026 diagnostic.
 
 ## What's in v2 (build 11)
 
-- **Examen blanc** in the official TEF IRN format: compréhension écrite (20 q, 30 min), compréhension orale (20 q, 20 min, each audio once, no going back), expression écrite (A 10 min / 40 words, B 20 min / 100 words), expression orale (2 × 5 min). Also a 15-minute mini-exam and single-section runs. Results per skill, review of every mistake, history table.
-- **Content bank** (`content/`): 50 reading and 51 listening items tagged A2 → C1 with explanations (21 dialogues read with two voices), 271 vocabulary entries by TEF theme with gender/plural, feminine forms, verb group and auxiliary, 28 grammar cards in learning order with common mistakes and 4 drills each, 25 writing + 26 speaking prompts that follow the official task types (speaking B = « aider un(e) ami(e) à prendre une décision »), each speaking prompt with an examiner brief.
+- **Examen blanc** in the published TEF IRN format: compréhension écrite (20 q, 30 min), compréhension orale (20 q, 20 min, each audio once, no going back), expression écrite (A 10 min / 40 words, B 20 min / 100 words), expression orale (2 × 5 min). Also a 15-minute mini-exam and single-section runs. Results per skill, review of every mistake, history table.
+- **Content bank** (`content/`): 50 reading and 51 listening items tagged A2 → C1 with explanations (21 dialogues read with two voices), 271 vocabulary entries by TEF theme with gender/plural, feminine forms, verb group and auxiliary, 28 grammar cards in learning order with common mistakes and 4 drills each, 25 writing + 26 speaking prompts that follow the published task types (speaking B = « aider un(e) ami(e) à prendre une décision »), each speaking prompt with an examiner brief.
 - **Levels that move**: dashboard estimates come from your recent answers (accuracy per CEFR level) and AI assessments, instead of the fixed diagnostic.
 - **Spaced repetition** flashcards (1, 3, 7, 14, 30… days), theme filter, « genre & pluriel » mode.
 - **Vocabulary browser**: whole-word search with exact matches first, filters by theme, nature and verb group.
@@ -16,7 +18,7 @@ A mobile-first PWA for personal TEF IRN preparation. The initial learner profile
 
 ## Important distinction
 
-The app does not redistribute CCI/TEF audio. Official resources are linked separately. Internal audio exercises are original TEF-style practice.
+The app does not redistribute CCI/TEF audio. The exam organiser’s own resources are linked separately. Internal audio exercises are original TEF-style practice.
 
 ## Daily lesson and practice bank (builds 16–17)
 
