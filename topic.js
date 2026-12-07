@@ -11,6 +11,10 @@ const card=id=>D().grammar.find(g=>g.id===id);
 const plus=id=>(D().grammarPlus||{})[id]||{};
 /* English layer (content/english/*.js): plain-English explanations aligned with rule[], tables, tips[] and summary[]. */
 const enOf=id=>(D().grammarEn||{})[id]||null;
+/* « Quand et comment l’employer ? » (build 44, content/usage.js): what the subject is for, read before the rules. */
+const useOf=id=>{const u=(D().grammarUse||{})[id];return u?.fr?.length?u:null};
+const USE_H='Quand et comment l’employer ?';
+const useText=t=>esc(t).replace(/\*([^*]+)\*/g,'<b>$1</b>');
 /* In the English text, *…* marks French words: they are shown upright and bright so they stand out from the explanation. */
 const enText=t=>esc(t).replace(/\*([^*]+)\*/g,'<i class="fr" lang="fr">$1</i>');
 const enNote=(t,cls)=>t?`<span class="en-note${cls?' '+cls:''}" lang="en"><b class="en-tag">EN</b> ${enText(t)}</span>`:'';
@@ -79,7 +83,8 @@ function renderLesson(id){
   const count=practiceItems(id).length,seen=daily()?.seenCount(id)||0;
   const today=daily()?.isTodayTopic(id);
   if(today)origin='today';
-  const E=enOf(id),enOn=!!E&&S().ruleEn!==false;
+  const E=enOf(id),U=useOf(id),hasEn=!!E||!!U?.en,enOn=hasEn&&S().ruleEn!==false;
+  const enToggle=hasEn?`<button class="en-toggle" data-en aria-pressed="${enOn}" title="Explications en anglais sous chaque ligne">🇬🇧 English</button>`:'';
   root.innerHTML=`
     <button class="back-link" data-back>‹ ${backLabel()}</button>
     ${today?`<div class="today-banner"><strong>Leçon du jour · étape 1</strong><span>Lis toute la leçon. Ensuite, recopie-la dans ton cahier avec la version cahier.</span></div>`:''}
@@ -94,8 +99,9 @@ function renderLesson(id){
       <p class="bank-line">${count} exercices sur ce sujet${seen?` · ${seen} déjà faits`:''}. Chaque série prend d’abord ceux que tu n’as pas encore faits ou que tu as ratés. Une question réussie se repose 4 jours, puis 10, 25, 60 et 120 jours si tu la réussis encore.</p>
       <div class="button-row more-row">${window.TEF_GEN?.has(id)?'<button class="btn ghost small" id="genBtn">♾️ Exercices illimités</button>':''}<button class="btn ghost small" id="aiBtn">✨ 10 nouvelles questions (IA)</button><button class="btn ghost small" id="aiBulk" title="Fabrique 50 questions en arrière-plan, gardées pour plus tard">✨ Préparer 50 questions</button></div><p class="muted ai-stock" data-tid="${id}"${aiReady()||practiceItems(id).some(x=>x.ai)?'':' hidden'}>${stockText(id)}</p>
     </div>
+    ${U?`<section class="card topic-sec use-sec"><div class="sec-head"><h2>${USE_H}</h2>${enToggle}</div><ul class="use-list">${U.fr.map((t,i)=>`<li>${useText(t)}${enNote(U.en?.[i])}</li>`).join('')}</ul></section>`:''}
     ${p.intro?`<section class="card topic-sec"><h2>Pourquoi c’est utile au TEF</h2><p>${esc(p.intro)}</p></section>`:''}
-    <section class="card topic-sec"><div class="sec-head"><h2>La règle</h2>${E?`<button class="en-toggle" data-en aria-pressed="${enOn}" title="Explications en anglais sous chaque règle">🇬🇧 English</button>`:''}</div>
+    <section class="card topic-sec"><div class="sec-head"><h2>La règle</h2>${enToggle}</div>
       ${p.rule?.length?`<ol class="rule-list">${p.rule.map((r,i)=>`<li>${esc(r)}${enNote(E?.rule?.[i])}</li>`).join('')}</ol>`:''}
       <details class="rule-more"${p.rule?.length?'':' open'}><summary>Explication complète</summary><p>${esc(g.details)}</p></details>
       ${tablesOf(p).map((t,k)=>tableHTML(t,'topic-table',null,E?.tables?.[k])).join('')}
@@ -109,8 +115,8 @@ function renderLesson(id){
     <div class="topic-cta">${today?`<button class="btn" id="readDone">J’ai lu la leçon → Recopier dans mon cahier</button>`:`<button class="btn" data-practice>S’entraîner : ${Math.min(SERIES,count)} questions</button><button class="btn secondary" data-copy>📓 Version cahier</button>`}<button class="btn ghost" data-back>Retour : ${backLabel()}</button></div>`;
   app().show('gtopic');window.scrollTo(0,0);
   root.classList.toggle('en-off',!enOn);
-  const enBtn=$('[data-en]',root);
-  enBtn&&(enBtn.onclick=()=>{const on=root.classList.contains('en-off');root.classList.toggle('en-off',!on);enBtn.setAttribute('aria-pressed',String(on));S().ruleEn=on;app().save()});
+  const enBtns=$$('[data-en]',root);
+  enBtns.forEach(b=>b.onclick=()=>{const on=root.classList.contains('en-off');root.classList.toggle('en-off',!on);enBtns.forEach(x=>x.setAttribute('aria-pressed',String(on)));S().ruleEn=on;app().save()});
   $$('[data-back]',root).forEach(b=>b.onclick=backHome);
   $$('[data-practice]',root).forEach(b=>b.onclick=()=>go('#gp/'+id));
   $$('[data-copy]',root).forEach(b=>b.onclick=()=>go('#c/'+id));
@@ -153,6 +159,7 @@ const tableHead=t=>(t.title?t.title+' : ':'')+t.head.join(' | ');
 function lessonLines(g,p){
   const out=[],add=(k,t)=>{if(lineText(t))out.push({k,t:lineText(t),key:lineKey(k,t)})};
   add('sub',g.short);
+  (useOf(g.id)?.fr||[]).forEach(u=>add('use',u));
   if(p.rule?.length)p.rule.forEach(r=>add('rule',r));else add('rule',g.details);
   for(const t of [p.table,...(p.tables||[])]){if(!t?.head?.length)continue;add('thead',tableHead(t));t.rows.forEach(r=>add('row',r.join(' | ')))}
   (p.examples?.length?p.examples.map(e=>e.fr):(g.examples||[])).forEach(e=>add('ex',e));
@@ -169,14 +176,15 @@ const copiedBefore=id=>{const c=S().course||{};return !!((c.done||{})[id]||(c.da
 function snapshot(id){const s=(S().copied||{})[id];if(s)return s;const b=(window.TEF_NOTEBOOK_BASELINE||{})[id];return b&&copiedBefore(id)?{t:null,keys:b}:null}
 /* Short notebook (build 24): « À retenir », tables, examples and mistakes are copied; the detailed rules and tips stay folded
    on the page, to reread. A copy remembers its version, so later changes to lines that were not copied never ask to be added. */
-const SHORT_KINDS=new Set(['sub','sum','thead','row','ex','mist']);
+const SHORT_KINDS=new Set(['sub','use','sum','thead','row','ex','mist']);
 /* One-page summary (« fiche », build 25): content/fiches/*.js, [{h, l:[lines], t:{head,rows}}], *…* = keyword. It is the default
    page to copy; « Complète » shows the whole lesson. A lesson without a fiche falls back to the short page above. */
-const ficheOf=id=>{const f=(D().grammarFiche||{})[id];if(!f)return null;const tabs=tablesOf(plus(id));
-  return f.map(s=>s.tab!=null&&tabs[s.tab]?{...s,t:{head:tabs[s.tab].head,rows:tabs[s.tab].rows}}:s)};
+const ficheOf=id=>{const f=(D().grammarFiche||{})[id];if(!f)return null;const tabs=tablesOf(plus(id)),u=useOf(id);
+  /* The usage section opens the fiche (build 44); its lines are kind 'fu', so ruleMatch and the AI focus skip them. */
+  return [...(u?[{h:USE_H,l:u.fr,use:true}]:[]),...f.map(s=>s.tab!=null&&tabs[s.tab]?{...s,t:{head:tabs[s.tab].head,rows:tabs[s.tab].rows}}:s)]};
 const ficheText=t=>esc(t).replace(/\*([^*]+)\*/g,'<mark class="kw">$1</mark>');
 function ficheLines(id){const out=[],add=(k,t)=>{if(lineText(t))out.push({k,t:lineText(t),key:lineKey(k,t)})};
-  (ficheOf(id)||[]).forEach(s=>{add('fh',s.h);if(s.t?.head?.length){add('fth',s.t.head.join(' | '));s.t.rows.forEach(r=>add('ftr',r.join(' | ')))}(s.l||[]).forEach(x=>add('fl',x))});return out}
+  (ficheOf(id)||[]).forEach(s=>{add('fh',s.h);if(s.t?.head?.length){add('fth',s.t.head.join(' | '));s.t.rows.forEach(r=>add('ftr',r.join(' | ')))}(s.l||[]).forEach(x=>add(s.use?'fu':'fl',x))});return out}
 const nbMode=()=>{const m=S().nbMode;return m==='full'||m==='fiche'?m:(S().nbShort===false?'full':'fiche')};
 const linesFor=(id,mode)=>{if(mode==='fiche')return ficheLines(id);const l=lessonLines(card(id),plus(id));return mode==='short'?l.filter(x=>SHORT_KINDS.has(x.k)):l};
 function updatesOf(id){const s=snapshot(id);if(!s||!card(id))return [];const have=new Set(s.keys);return linesFor(id,s.mode||'full').filter(l=>!have.has(l.key))}
@@ -293,6 +301,7 @@ function renderCopy(id){
   const layout=pending.length&&!pickedFor?snapLayout:layoutOf(id,nbMode());
   const news=snapLayout===layout?pending:[],copiedHere=!!snap&&snapLayout===layout;
   const nk=new Set(news.map(l=>l.key)),mk=(k,t)=>nk.has(lineKey(k,t))?' nb-new':'',li=(k,t,html)=>`<li${clsAttr(mk(k,t))}>${html}</li>`;
+  const U=useOf(id),useBlock=U?`<h2>${USE_H}</h2><ul class="nb-use">${U.fr.map((u,i)=>li('use',u,ficheText(u)+(showEn?enNote(U.en?.[i]):''))).join('')}</ul>`:'';
   const ruleBlock=`<h2>La règle</h2>
       ${p.rule?.length?`<ol class="nb-rule">${p.rule.map((r,i)=>li('rule',r,esc(r)+enNote(E?.rule?.[i]))).join('')}</ol>`:`<p${clsAttr(mk('rule',g.details))}>${esc(g.details)}</p>`}`;
   const tablesBlock=tablesOf(p).map((t,k)=>tableHTML(t,'nb-table',mk,E?.tables?.[k])).join('');
@@ -303,11 +312,11 @@ function renderCopy(id){
   const sumBlock=p.summary?.length?`<div class="nb-box"><h2>À retenir</h2><ul>${p.summary.map((s,i)=>li('sum',s,esc(s)+enNote(E?.summary?.[i]))).join('')}</ul></div>`:'';
   const foldOpen=news.some(l=>l.k==='rule'||l.k==='tip');
   const body=layout==='full'
-    ?`${ruleBlock}${tablesBlock}${exBlock}${mistBlock}${tipsBlock}${sumBlock}`
+    ?`${useBlock}${ruleBlock}${tablesBlock}${exBlock}${mistBlock}${tipsBlock}${sumBlock}`
     :layout==='fiche'
-    ?`<div class="nb-fiche">${F.map(s=>`<h2${clsAttr(mk('fh',s.h))}>${ficheText(s.h)}</h2>${s.t?.head?.length?tableHTML(s.t,'nb-table nb-ftable',(k,t)=>mk(k==='thead'?'fth':'ftr',t)):''}${s.l?.length?`<ul class="nb-fl">${s.l.map(x=>li('fl',x,ficheText(x))).join('')}</ul>`:''}`).join('')}</div>
+    ?`<div class="nb-fiche">${F.map(s=>`<h2${clsAttr(mk('fh',s.h))}>${ficheText(s.h)}</h2>${s.t?.head?.length?tableHTML(s.t,'nb-table nb-ftable',(k,t)=>mk(k==='thead'?'fth':'ftr',t)):''}${s.l?.length?`<ul class="nb-fl${s.use?' nb-use':''}">${s.l.map((x,i)=>li(s.use?'fu':'fl',x,ficheText(x)+(s.use&&showEn?enNote(U?.en?.[i]):''))).join('')}</ul>`:''}`).join('')}</div>
       <p class="nb-more no-print">Tout le détail (règles, tableaux, exemples, astuces) est dans la <button class="linklike" data-nbmode="full">version complète</button>.</p>`
-    :`${sumBlock}${tablesBlock}${exBlock}${mistBlock}
+    :`${useBlock}${sumBlock}${tablesBlock}${exBlock}${mistBlock}
       <details class="nb-fold"${foldOpen?' open':''}><summary>La règle en détail et les astuces <small>à relire, pas à recopier</small></summary>${ruleBlock}${tipsBlock}</details>`;
   const stepText=layout==='full'?'Recopie toute la page dans ton cahier, à la main. Écrire aide à retenir.'
     :layout==='fiche'?'Recopie la fiche dans ton cahier : tout le sujet sur une page. Quand une question te bloque, c’est là que tu cherches la réponse.'
@@ -315,7 +324,7 @@ function renderCopy(id){
   root.innerHTML=`
     <div class="copy-tools no-print">
       <button class="back-link" data-back>‹ ${backLabel()}</button>
-      <div class="copy-actions"><div class="nb-mode" role="group" aria-label="Version du cahier"><button data-nbmode="fiche" aria-pressed="${layout!=='full'}">${F?'Fiche':'Courte'}</button><button data-nbmode="full" aria-pressed="${layout==='full'}">Complète</button></div>${layout!=='fiche'?`<label class="copy-toggle"><input type="checkbox" id="copyEn" ${showEn?'checked':''}> 🇬🇧 Anglais</label>`:''}<button class="btn ghost small" id="copyPrint">Imprimer</button></div>
+      <div class="copy-actions"><div class="nb-mode" role="group" aria-label="Version du cahier"><button data-nbmode="fiche" aria-pressed="${layout!=='full'}">${F?'Fiche':'Courte'}</button><button data-nbmode="full" aria-pressed="${layout==='full'}">Complète</button></div>${layout!=='fiche'||U?.en?`<label class="copy-toggle"><input type="checkbox" id="copyEn" ${showEn?'checked':''}> 🇬🇧 Anglais</label>`:''}<button class="btn ghost small" id="copyPrint">Imprimer</button></div>
     </div>
     ${news.length?`<div class="nb-update no-print" role="status"><strong>📌 ${news.length} ${news.length>1?'nouveautés':'nouveauté'} depuis ta copie${snap.t?` du ${new Date(snap.t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`:''}</strong><span>Les passages surlignés en jaune sont nouveaux ou ont été complétés : ajoute-les dans ton cahier.</span><button class="btn small" id="nbAck">C’est fait, je les ai ajoutés ✓</button></div>`:''}
     ${today?`<div class="today-banner no-print"><strong>Leçon du jour · étape 2</strong><span>${stepText}</span></div>`:''}
@@ -410,7 +419,7 @@ const CONTEXTS=['la préfecture et les démarches administratives','le logement 
 function turn(key,len){if(!len)return -1;let m={};try{m=JSON.parse(localStorage.getItem('tef-ai-turn-v1')||'{}')}catch{}const n=(m[key]||0)%len;m[key]=n+1;try{localStorage.setItem('tef-ai-turn-v1',JSON.stringify(m))}catch{}return n}
 function focusLines(id){
   const out=[],T=t=>lineText(t||'').replace(/\*/g,'');
-  (ficheOf(id)||[]).forEach(s=>{const h=T(s.h);if(s.t?.rows?.length){const head=(s.t.head||[]).map(T).join(' | ');s.t.rows.forEach(r=>out.push(`${h} — ${head} : ${r.map(T).join(' | ')}`))}(s.l||[]).forEach(l=>out.push(`${h} — ${T(l)}`))});
+  (ficheOf(id)||[]).forEach(s=>{if(s.use)return;const h=T(s.h);if(s.t?.rows?.length){const head=(s.t.head||[]).map(T).join(' | ');s.t.rows.forEach(r=>out.push(`${h} — ${head} : ${r.map(T).join(' | ')}`))}(s.l||[]).forEach(l=>out.push(`${h} — ${T(l)}`))});
   return (out.length?out:(plus(id).rule||[]).map(T)).filter(t=>t.length>12);
 }
 function avoidOf(list){const p=list.map(x=>x.type==='mcq'&&!/_{3,}/.test(x.prompt||'')?(x.choices||[])[x.answer]:(x.prompt||(x.answers||[])[0]||(x.words||[]).join(' '))).filter(Boolean);return p.length<=120?p:[...shuffle(p.slice(0,-60)).slice(0,60),...p.slice(-60)]}
