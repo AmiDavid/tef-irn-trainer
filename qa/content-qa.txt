@@ -187,6 +187,10 @@ for(const g of D.grammar){
   for(const m of g.mistakes||[]){assert.ok(nonempty(m.wrong)&&nonempty(m.right)&&nonempty(m.why),"grammar mistake "+g.id);assert.notEqual(m.wrong,m.right);safe(m.right,"grammar "+g.id+" mistake fix")}
 }
 assert.ok(unique(D.grammar.map(g=>g.order)),"grammar order collision");
+// Build 46: each subject comes after the subjects it needs (A before B).
+{const ord=Object.fromEntries(D.grammar.map(g=>[g.id,g.order]));
+for(const [a,b] of [["g12","g15"],["g15","g10"],["g15","g16"],["g10","g16"],["g10","g36"],["g9","g36"],["g9","g17"],["g6","g34"],["g6","g13"],["g14","g18"],["g18","g19"],["g13","g19"],["g19","g7"],["g20","g7"],["g20","g3"],["g20","g21"],["g25","g39"],["g26","g8"],["g27","g8"],["g13","g24"],["g19","g24"]])
+  assert.ok(ord[a]<ord[b],"course order: "+a+" must come before "+b);}
 
 /* Grammar topic pages: every card has a lesson page and a practice set whose answers are checkable. */
 const GP=D.grammarPlus||{};

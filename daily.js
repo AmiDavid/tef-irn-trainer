@@ -23,7 +23,7 @@ const lvl=(id,i)=>window.TEF_TOPIC?TEF_TOPIC.levelOf(id,i):1;
 
 function C(){
   const s=S();s.course=s.course||{};const c=s.course;
-  c.done=c.done||{};c.seq=c.seq||[];c.qlog=c.qlog||{};c.lastReview=c.lastReview||{};c.ctrl=c.ctrl||{};
+  c.done=c.done||{};c.seq=c.seq||[];c.qlog=c.qlog||{};c.lastReview=c.lastReview||{};c.ctrl=c.ctrl||{};c.parked=c.parked||{};
   if(!SIZES[c.size])c.size=15;
   return c;
 }
@@ -31,10 +31,17 @@ const size=()=>SIZES[C().size];
 const save=()=>app().save();
 
 /* ---------- the day ---------- */
+/* Build 46: a subject left before it was finished keeps its steps (read, copy, basic questions, contrôle) in c.parked and
+   gets them back when it becomes the subject of the day again. */
 function newDay(topicId,date){
-  const c=C();
+  const c=C(),p=topicId&&c.parked[topicId];
   c.day={date,topicId,n:c.seq.length+1,read:false,copy:false,practice:null,ctrl:null,review:null,complete:false};
+  if(p){Object.assign(c.day,{read:!!p.read,copy:!!p.copy,practice:p.practice||null,ctrl:p.ctrl||null,resumed:true});delete c.parked[topicId]}
   return c.day;
+}
+function park(d){
+  if(!d||d.complete||!d.topicId||!(d.read||d.copy||d.practice||d.ctrl))return;
+  C().parked[d.topicId]={read:!!d.read,copy:!!d.copy,practice:d.practice||null,ctrl:d.ctrl||null,date:d.date};
 }
 function ensureDay(){
   const c=C(),t=localDay();let d=c.day;
@@ -225,8 +232,7 @@ function advance(id){
   const c=C(),d=ensureDay();
   const next=id||path().find(x=>!c.done[x]&&x!==d.topicId);
   if(!next)return;
-  if(!d.complete&&(d.read||d.copy||d.practice)&&!confirm('Changer le sujet du jour ? Les étapes déjà faites aujourd’hui ne seront pas gardées.'))return;
-  newDay(next,localDay());save();render();
+  park(d);newDay(next,localDay());save();render();
 }
 function setSize(n){
   const c=C(),d=c.day;if(!SIZES[n])return;

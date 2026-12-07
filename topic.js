@@ -172,7 +172,7 @@ function lessonLines(g,p){
 
 /* What the learner copied: S.copied[id] = {t, keys} when « J’ai tout recopié » is pressed. Pages copied before that existed
    (build 18 and earlier) are compared with the lessons as they were on 8 November (content/notebook-baseline.js). */
-const copiedBefore=id=>{const c=S().course||{};return !!((c.done||{})[id]||(c.day&&c.day.topicId===id&&c.day.copy))};
+const copiedBefore=id=>{const c=S().course||{};return !!((c.done||{})[id]||(c.day&&c.day.topicId===id&&c.day.copy)||(c.parked&&c.parked[id]&&c.parked[id].copy))};
 function snapshot(id){const s=(S().copied||{})[id];if(s)return s;const b=(window.TEF_NOTEBOOK_BASELINE||{})[id];return b&&copiedBefore(id)?{t:null,keys:b}:null}
 /* Short notebook (build 24): « À retenir », tables, examples and mistakes are copied; the detailed rules and tips stay folded
    on the page, to reread. A copy remembers its version, so later changes to lines that were not copied never ask to be added. */
