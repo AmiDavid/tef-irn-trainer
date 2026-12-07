@@ -316,16 +316,20 @@ async function visible(page,selector){
     assert.ok((await page.locator("#gcopyBody .table-title").allTextContents()).includes("Autres verbes fréquents"));
     /* English layer: one explanation per rule, table, tip and summary line; the button hides them and the choice is kept. */
     await page.evaluate(()=>{delete TEF_APP.S.ruleEn;TEF_TOPIC.open("g5")});
-    await visible(page,"#view-gtopic.active [data-en]");
-    const enWant=await page.evaluate(()=>{const p=TEF_APP.D.grammarPlus.g5;return p.rule.length+p.tips.length+p.summary.length+[p.table,...(p.tables||[])].filter(t=>t&&t.head).length});
+    await visible(page,"#view-gtopic.active .use-sec [data-en]");
+    /* Build 44: the lesson opens with « Quand et comment l’employer ? », before the TEF intro and the rule. */
+    assert.equal((await page.locator("#gtopicBody .topic-sec h2").first().textContent()).trim(),"Quand et comment l’employer ?","usage section first");
+    assert.equal(await page.locator("#gtopicBody .use-list > li").count(),await page.evaluate(()=>TEF_APP.D.grammarUse.g5.fr.length));
+    const enWant=await page.evaluate(()=>{const p=TEF_APP.D.grammarPlus.g5;return TEF_APP.D.grammarUse.g5.en.length+p.rule.length+p.tips.length+p.summary.length+[p.table,...(p.tables||[])].filter(t=>t&&t.head).length});
     assert.equal(await page.locator("#gtopicBody .en-note:visible").count(),enWant,"g5 shows one English note per line");
-    await page.locator("#gtopicBody [data-en]").click();
+    await page.locator("#gtopicBody [data-en]").first().click();
     assert.equal(await page.locator("#gtopicBody .en-note:visible").count(),0,"English hidden after the click");
+    assert.deepEqual(await page.locator("#gtopicBody [data-en]").evaluateAll(b=>b.map(x=>x.getAttribute("aria-pressed"))),["false","false"],"both English buttons follow");
     assert.equal(await page.evaluate(()=>TEF_APP.S.ruleEn),false);
     await page.evaluate(()=>TEF_TOPIC.open("g29"));
-    await visible(page,'#view-gtopic.active [data-en][aria-pressed="false"]');
+    await visible(page,'#view-gtopic.active .use-sec [data-en][aria-pressed="false"]');
     assert.equal(await page.locator("#gtopicBody .en-note:visible").count(),0,"the choice is kept on the next lesson");
-    await page.locator("#gtopicBody [data-en]").click();
+    await page.locator("#gtopicBody [data-en]").last().click();
     assert.ok(await page.locator("#gtopicBody .en-note:visible").count()>10,"English shown again");
     /* Notebook page: the explanations follow the « Anglais » box. */
     await page.evaluate(()=>{TEF_APP.S.nbMode="full";TEF_TOPIC.copy("g5")});
@@ -342,13 +346,16 @@ async function visible(page,selector){
     assert.ok(await page.locator("#gcopyBody .nb-fiche mark.kw").count()>5,"keywords are highlighted");
     assert.equal(await page.locator("#gcopyBody .nb-fiche table").count(),3,"the Genre fiche carries the lesson's three tables");
     assert.ok((await page.locator("#gcopyBody .nb-fiche").textContent()).includes("la naissance, l’assurance"),"lesson table rows appear as in the lesson");
-    assert.equal(await page.locator("#gcopyBody #copyEn").count(),0,"no English box on the fiche");
+    /* Build 44: the fiche opens with the usage section; its English box only covers those lines. */
+    assert.equal((await page.locator("#gcopyBody .nb-fiche h2").first().textContent()).trim(),"Quand et comment l’employer ?","usage first on the fiche");
+    assert.equal(await page.locator("#gcopyBody .nb-fiche .en-note").count(),await page.evaluate(()=>TEF_APP.D.grammarUse.g5.en.length),"English only under the usage lines");
+    assert.equal(await page.locator("#gcopyBody #copyEn").count(),1,"English box for the usage lines");
     const ficheCopy=await page.evaluate(()=>{TEF_TOPIC.markCopied("g5");const c=TEF_APP.S.copied.g5;return {mode:c.mode,n:c.keys.length,want:TEF_TOPIC.notebookLines("g5","fiche").length,upd:TEF_TOPIC.updatesOf("g5").length}});
     assert.equal(ficheCopy.mode,"fiche");assert.equal(ficheCopy.n,ficheCopy.want);assert.ok(ficheCopy.n>=10);assert.equal(ficheCopy.upd,0,"a fiche copy is complete");
     await page.locator('#gcopyBody .nb-more [data-nbmode="full"]').click();
     await visible(page,'#view-gcopy.active [data-nbmode="full"][aria-pressed="true"]');
     assert.equal(await page.locator("#gcopyBody .nb-fiche").count(),0);
-    assert.equal((await page.locator("#gcopyBody .notebook h2").first().textContent()).trim(),"La règle");
+    assert.deepEqual((await page.locator("#gcopyBody .notebook h2").allTextContents()).slice(0,2).map(t=>t.trim()),["Quand et comment l’employer ?","La règle"]);
     assert.equal(await page.evaluate(()=>TEF_TOPIC.updatesOf("g5").length),0,"switching version creates no updates");
     /* Any lesson: « J’ai recopié cette page » records the version on screen, then disappears. */
     await page.evaluate(()=>{delete TEF_APP.S.nbMode;if(TEF_APP.S.copied)delete TEF_APP.S.copied.g30;TEF_TOPIC.copy("g30")});
@@ -358,10 +365,10 @@ async function visible(page,selector){
     assert.equal(await page.evaluate(()=>TEF_APP.S.copied.g30.mode),"fiche");
     assert.equal(await page.locator("#copyMark").count(),0,"no button once the page is recorded");
     await page.evaluate(()=>{delete TEF_APP.S.copied.g30;TEF_APP.save()});
-    /* A lesson without a fiche falls back to the short page: « À retenir » first, the detailed rules folded. */
+    /* A lesson without a fiche falls back to the short page: usage and « À retenir » first, the detailed rules folded. */
     await page.evaluate(()=>{window.__fiche=TEF_APP.D.grammarFiche.g11;delete TEF_APP.D.grammarFiche.g11;TEF_APP.S.nbMode="fiche";TEF_TOPIC.copy("g11")});
     await visible(page,'#view-gcopy.active [data-nbmode="fiche"][aria-pressed="true"]');
-    assert.equal((await page.locator("#gcopyBody .notebook h2").first().textContent()).trim(),"À retenir","short page starts with « À retenir »");
+    assert.deepEqual((await page.locator("#gcopyBody .notebook h2").allTextContents()).slice(0,2).map(t=>t.trim()),["Quand et comment l’employer ?","À retenir"],"short page: usage, then « À retenir »");
     assert.equal(await page.locator("#gcopyBody details.nb-fold:not([open]) .nb-rule").count(),1,"detailed rules folded");
     assert.equal(await page.locator("#gcopyBody table").count(),2,"tables kept in the short page");
     const shortCopy=await page.evaluate(()=>{TEF_TOPIC.markCopied("g11");const c=TEF_APP.S.copied.g11;return {mode:c.mode,n:c.keys.length,want:TEF_TOPIC.notebookLines("g11","short").length,full:TEF_TOPIC.notebookLines("g11","full").length,upd:TEF_TOPIC.updatesOf("g11").length}});
