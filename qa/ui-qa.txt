@@ -61,7 +61,7 @@ async function visible(page,selector){
       ["errors","Mes erreurs récurrentes"],
       ["scan","Scanner mes notes de français"],
       ["mock","Examens blancs"],
-      ["official","TEF officiel"]
+      ["official","Infos examen"]
     ];
     for(const [id,label] of targets){
       await page.locator("#mobileMoreBtn").click();

@@ -11,9 +11,9 @@ window.TEF_DATA = {
     },
     qaReviewed: '2026-10-01',
     links: [
-      {label:'TEF IRN — présentation officielle', url:'https://www.lefrancaisdesaffaires.fr/candidat/test-evaluation-francais/tef-irn/presentation/'},
+      {label:'TEF IRN — présentation (site de l’organisateur)', url:'https://www.lefrancaisdesaffaires.fr/candidat/test-evaluation-francais/tef-irn/presentation/'},
       {label:'TEF IRN — déroulement et règles', url:'https://www.lefrancaisdesaffaires.fr/candidat/test-evaluation-francais/tef-irn/passation/'},
-      {label:'TEF IRN — préparation officielle', url:'https://www.lefrancaisdesaffaires.fr/candidat/test-evaluation-francais/tef-irn/preparation/'},
+      {label:'TEF IRN — préparation (site de l’organisateur)', url:'https://www.lefrancaisdesaffaires.fr/candidat/test-evaluation-francais/tef-irn/preparation/'},
       {label:'Naturalisation — ministère de l’Intérieur', url:'https://www.immigration.interieur.gouv.fr/devenir-francais/procedures-dacces-a-nationalite-francaise'}
     ]
   },
