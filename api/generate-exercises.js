@@ -7,6 +7,7 @@
    several sentence shapes (dialogue, context + sentence, « which sentence is correct? »…), at most 2 exercises may share an
    answer, and exercises too close in meaning to the avoid list or to each other are dropped (word overlap, not only exact text). */
 import {json,body,verifyUser,aiResponse,outputText,parseJSON,cors} from "./_lib.js";
+import {LIMITS,limitText} from "./_limits.js";
 
 const TYPES=["mcq","fill","fix","transform","order"];
 const STOP=new Set("le la les l un une des de du d à au aux et en est a ce cette ces il elle ils elles on je j tu nous vous qu que qui ne pas n se s y pour par sur dans avec son sa ses mon ma mes ton ta tes notre nos votre vos leur leurs très plus".split(" "));
@@ -66,6 +67,7 @@ export default async function handler(req,res){cors(req,res);if(req.method==="OP
   const topicText=mix
     ?`Subjects (use these ids):\n${mixList.map(x=>`[${x.id}] ${x.title} — ${x.short||""}\n  Rule: ${(x.rule||[]).slice(0,6).join(" / ")}\n  Typical mistakes: ${(x.mistakes||[]).slice(0,2).join(" / ")}`).join("\n")}`
     :`Topic: ${t.title} — ${t.short||""}\nRule:\n${(t.rule||[]).slice(0,14).map(r=>"- "+r).join("\n")}\nTypical mistakes:\n${(t.mistakes||[]).slice(0,4).map(m=>"- "+m).join("\n")}`;
+  limitText(topicText,LIMITS.topic,"sujet");
   const avoid=(b.avoid||[]).slice(0,120).map(s=>String(s).slice(0,160));
   const clean=(v,max)=>String(v||"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
   const focus=mix?"":clean(b.focus,300),theme=clean(b.theme,80);
