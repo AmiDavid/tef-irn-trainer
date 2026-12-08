@@ -209,8 +209,13 @@ Keep the OpenAI API key only on the server. A production backend should also per
 
 ## Next production steps
 
-1. Deploy static PWA (GitHub Pages/Vercel/Cloudflare Pages).
-2. Add authenticated database storage so progress syncs across devices.
-3. Add `/api/tutor`, `/api/analyze-writing`, `/api/analyze-notes` and realtime voice session endpoints.
-4. Replace browser OCR for handwriting with multimodal image analysis on the server.
-5. Add larger original question/audio bank and full mock engine.
+Done since the first version: the PWA is live on GitHub Pages with a Vercel API, progress syncs through Supabase,
+`/api/tutor`, `/api/analyze-writing`, `/api/analyze-notes` (images too), `/api/analyze-speech` and the realtime voice token
+exist, and the question bank has 43 lessons plus the AI bank. What is left:
+
+1. **Shared login**: sign out with `signOut({scope:'local'})` in `connected.js`, so signing out here does not sign the user
+   out of the other apps that share the Supabase project.
+2. **Migration for the AI bank**: `tef_ai_questions` (build 37) has no file in `supabase/migrations/`; add one that matches
+   the live table and its row level security, so the database can be rebuilt from the repo.
+3. **Checks on pull requests**: `ci.yml` runs only on pushes to `main`; add `pull_request` so tests and QA run before a merge.
+4. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
