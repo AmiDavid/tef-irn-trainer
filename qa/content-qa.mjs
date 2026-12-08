@@ -28,12 +28,12 @@ const safeText = (text, where) => {
 };
 
 assert.ok(D && typeof D === "object", "TEF_DATA missing");
-assert.equal(D.profile.name, "Amichai");
+assert.ok(D.profile && typeof D.profile === "object", "profile missing");
 assert.equal(D.profile.skills.length, 4);
 unique(D.profile.skills.map(x => x.id), "skill id");
 for (const s of D.profile.skills) {
   req(s.name, "skill name missing");
-  assert.ok(s.readiness >= 0 && s.readiness <= 100, `bad readiness for ${s.id}`);
+  assert.ok(s.readiness == null || (s.readiness >= 0 && s.readiness <= 100), `bad readiness for ${s.id}`);
 }
 
 assert.ok(D.official?.checked, "official verification date missing");

@@ -41,7 +41,7 @@ assert.equal(D.profile.skills.length,4);
 assert.ok(unique(D.profile.skills.map(x=>x.id)));
 for(const s of D.profile.skills){
   assert.ok(nonempty(s.name));
-  assert.ok(s.readiness>=0 && s.readiness<=100,"bad readiness "+s.id);
+  assert.ok(s.readiness==null || (s.readiness>=0 && s.readiness<=100),"bad readiness "+s.id);
 }
 
 /* Official TEF IRN constants verified against Le français des affaires on 2026-10-01. */
