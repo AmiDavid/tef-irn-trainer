@@ -253,5 +253,44 @@ window.TEF_PROFILE = {
     if ((p.priorities || []).length) out.push('profile.priorities');
     if (((data && data.errors) || []).length) out.push('errors');
     return out;
+  },
+  // Build 48 (choice A1): a device that already has saved progress keeps its own copy of the seeded profile and error
+  // list in that saved state, so the next build can take them out of this file. Guests and new learners get nothing.
+  // Returns {profile, errors} to copy, or null.
+  adopt(saved, data, guest) {
+    if (guest || !saved || typeof saved !== 'object' || Array.isArray(saved) || !Object.keys(saved).length) return null;
+    if (saved.profile && typeof saved.profile === 'object') return null;
+    const p = (data && data.profile) || {};
+    if (!this.personal(data).length) return null;
+    return { profile: JSON.parse(JSON.stringify(p)), errors: JSON.parse(JSON.stringify((data && data.errors) || [])) };
+  },
+  // The first run is shown only to someone with no saved state at all, never in guest mode.
+  firstRunDue(raw, guest) {
+    if (guest) return false;
+    if (raw == null || raw === '') return true;
+    try { const o = JSON.parse(raw); return !o || typeof o !== 'object' || !Object.keys(o).length; } catch { return false; }
+  },
+  LEVELS: ['A2', 'B1', 'B2'],
+  MINUTES: [10, 20, 30, 45],
+  // A profile that belongs to nobody: the four skills by id and name, no score, no list.
+  neutral(data) {
+    const skills = (((data && data.profile) || {}).skills || []).map(s => ({ id: s.id, name: s.name }));
+    return { name: '', skills, priorities: [] };
+  },
+  // The first run's answers as a profile. Every answer is optional; anything not recognised is dropped.
+  fromAnswers(a, data) {
+    a = a || {};
+    const p = this.neutral(data);
+    p.name = String(a.name || '').replace(/[<>]/g, '').trim().slice(0, 30);
+    if (this.LEVELS.includes(a.level)) p.selfLevel = a.level;
+    const m = Number(a.minutes);
+    if (this.MINUTES.includes(m)) p.minutesPerDay = m;
+    const d = String(a.examDate || '');
+    return { profile: p, examDate: /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d)) ? d : '' };
+  },
+  // The week's counter, with the learner's own target when the first run set one.
+  weekLine(minutes, profile) {
+    const m = Number(minutes) || 0, per = Number(profile && profile.minutesPerDay) || 0;
+    return per ? '🔥 ' + m + ' / ' + per * 7 + ' min cette semaine' : '🔥 ' + m + ' min cette semaine';
   }
 };
