@@ -21,7 +21,60 @@ async function visible(page,selector){
 (async()=>{
   await waitServer();
   const browser=await chromium.launch({headless:true,executablePath:process.env.PW_CHROMIUM||undefined});
+  // Build 48: a browser with no saved state gets the first run. The checks below are for a learner who already has
+  // saved state, so each new page starts with a small one; freshPage() is the stranger's first visit.
+  const freshPage=browser.newPage.bind(browser);
+  browser.newPage=async o=>{const p=await freshPage(o);await p.addInitScript(()=>{try{if(!localStorage.getItem("tef-b2-v1"))localStorage.setItem("tef-b2-v1",'{"minutes":0}')}catch{}});return p};
   try{
+    {
+      // First run: a stranger, at 390 px, in the night theme.
+      const fp=await freshPage({viewport:{width:390,height:844},colorScheme:"dark"});
+      const errors=[];fp.on("pageerror",e=>errors.push(e.message));
+      await fp.goto(base,{waitUntil:"networkidle"});
+      await visible(fp,"#modal.open");
+      assert.equal(await fp.locator("#modalTitle").textContent(),"Bienvenue");
+      assert.match(await fp.locator("#greeting").textContent(),/^Bon(jour|soir)$/,"a stranger sees no name behind the first run");
+      assert.equal(await fp.locator("#errorRows tr").count(),0,"nor anyone's error list");
+      assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)<=1,"first run overflows at 390");
+      if(process.env.SHOTS)await fp.screenshot({path:process.env.SHOTS+"/first-run-dark.png"});
+      await fp.fill("#frName","Test");
+      await fp.click('#frLevel [data-v="B1"]');await fp.click('#frMin [data-v="20"]');
+      assert.equal(await fp.locator("#frMin .selected").count(),1);
+      await fp.click("#frGo");
+      assert.equal(await fp.locator("#modal.open").count(),0,"the first run closes");
+      assert.match(await fp.locator("#greeting").textContent(),/^Bon(jour|soir), Test$/);
+      assert.match(await fp.locator("#momentumPill").textContent(),/\/ 140 min/);
+      const st=JSON.parse(await fp.evaluate(()=>localStorage.getItem("tef-b2-v1")));
+      assert.equal(st.profile.name,"Test");assert.equal(st.profile.diagnosticDate,undefined);assert.deepEqual(st.seedErrors,[]);
+      assert.equal(await fp.locator("#errorRows tr").count(),0,"a stranger has no error list");
+      if(process.env.SHOTS)await fp.screenshot({path:process.env.SHOTS+"/after-first-run-dark.png"});
+      await fp.reload({waitUntil:"networkidle"});
+      assert.equal(await fp.locator("#modal.open").count(),0,"the first run is shown once");
+      assert.deepEqual(errors,[]);
+      await fp.close();
+      // Skipping keeps nothing personal either.
+      const kp=await freshPage({viewport:{width:390,height:844}});
+      await kp.goto(base,{waitUntil:"networkidle"});await visible(kp,"#modal.open");
+      if(process.env.SHOTS)await kp.screenshot({path:process.env.SHOTS+"/first-run-light.png"});
+      await kp.click("#frSkip");
+      assert.match(await kp.locator("#greeting").textContent(),/^Bon(jour|soir)$/);
+      await kp.close();
+      // A guest never sees it.
+      const gp=await freshPage({viewport:{width:390,height:844}});
+      await gp.goto(base+"&guest=Test",{waitUntil:"networkidle"});
+      assert.equal(await gp.locator("#modal.open").count(),0,"no first run for a guest");
+      assert.match(await gp.locator("#greeting").textContent(),/^Bon(jour|soir), Test$/);
+      await gp.close();
+      // Saved progress: no first run, the seeded profile is copied in once, updatedAt is untouched.
+      const sp=await freshPage({viewport:{width:390,height:844}});
+      await sp.addInitScript(()=>{if(!localStorage.getItem("tef-b2-v1"))localStorage.setItem("tef-b2-v1",'{"minutes":5,"updatedAt":"2026-12-01T00:00:00.000Z"}')});
+      await sp.goto(base,{waitUntil:"networkidle"});
+      assert.equal(await sp.locator("#modal.open").count(),0,"no first run with saved state");
+      const kept=JSON.parse(await sp.evaluate(()=>localStorage.getItem("tef-b2-v1")));
+      assert.ok(kept.profile&&kept.profile.skills.length===4,"the profile is copied into saved state");
+      assert.ok(Array.isArray(kept.seedErrors),"the error list is copied into saved state");
+      await sp.close();
+    }
     for(const vp of [{width:360,height:800},{width:412,height:915},{width:480,height:960}]){
       const page=await browser.newPage({viewport:vp});
       const errors=[];

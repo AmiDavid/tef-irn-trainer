@@ -64,6 +64,67 @@ test('the default data keeps four skills with unique ids', () => {
 // Switch this on (remove the todo) in the change that takes the seeded profile out of data.js.
 // It prints field paths only, never the values.
 test('the default data contains no name, no scores, no personal priorities or errors',
-  { todo: 'waits for the decision on how the owner keeps his profile' }, () => {
+  { todo: 'build 49: build 48 copies the seeded profile into saved state first (choice A1)' }, () => {
     assert.deepEqual(personal(D), []);
   });
+
+// Build 48 (choice A1): saved progress keeps a copy of the seeded profile; nobody else gets one.
+const plain = x => JSON.parse(JSON.stringify(x));
+const seeded = {
+  profile: { name: 'Test', diagnosticDate: '2026-01-15', skills: [{ id: 'reading', name: 'CE', level: 'B1', readiness: 50 }], priorities: ['x'] },
+  errors: [{ id: 'e1', wrong: 'a', correct: 'b' }]
+};
+
+test('a device with saved progress gets its own copy of the seeded profile and errors', () => {
+  const c = P.adopt({ minutes: 3, updatedAt: '2026-12-01T10:00:00Z' }, seeded, '');
+  assert.deepEqual(plain(c), plain({ profile: seeded.profile, errors: seeded.errors }));
+  c.profile.skills[0].readiness = 1;
+  assert.equal(seeded.profile.skills[0].readiness, 50, 'the copy is a deep copy');
+});
+
+test('no copy for a guest, an empty state, a state that already has a profile, or neutral defaults', () => {
+  assert.equal(P.adopt({ minutes: 3 }, seeded, 'Test'), null);
+  assert.equal(P.adopt({}, seeded, ''), null);
+  assert.equal(P.adopt(null, seeded, ''), null);
+  assert.equal(P.adopt([1], seeded, ''), null);
+  assert.equal(P.adopt({ minutes: 3, profile: { name: '' } }, seeded, ''), null);
+  assert.equal(P.adopt({ minutes: 3 }, neutral, ''), null);
+});
+
+test('the first run shows only with no saved state and never for a guest', () => {
+  assert.equal(P.firstRunDue(null, ''), true);
+  assert.equal(P.firstRunDue('', ''), true);
+  assert.equal(P.firstRunDue('{}', ''), true);
+  assert.equal(P.firstRunDue('{"minutes":0}', ''), false);
+  assert.equal(P.firstRunDue('not json', ''), false, 'unreadable state is kept, not replaced');
+  assert.equal(P.firstRunDue(null, 'Test'), false);
+});
+
+test('first-run defaults: no answers give a neutral profile', () => {
+  const r = P.fromAnswers({}, D);
+  assert.equal(r.examDate, '');
+  assert.deepEqual(personal({ profile: r.profile, errors: [] }), []);
+  assert.deepEqual(plain(r.profile.skills.map(s => s.id)), plain(D.profile.skills.map(s => s.id)));
+  assert.ok(r.profile.skills.every(s => !P.scored(s)));
+  assert.equal(P.greeting(9, r.profile.name), 'Bonjour');
+});
+
+test('first-run answers are kept when valid and dropped when not', () => {
+  const r = P.fromAnswers({ name: '  Léa ', level: 'B1', minutes: 20, examDate: '2027-03-15' }, D);
+  assert.equal(r.profile.name, 'Léa');
+  assert.equal(r.profile.selfLevel, 'B1');
+  assert.equal(r.profile.minutesPerDay, 20);
+  assert.equal(r.examDate, '2027-03-15');
+  const bad = P.fromAnswers({ name: '<b>x</b>', level: 'C2', minutes: 7, examDate: '15/03/2027' }, D);
+  assert.equal(bad.profile.name, 'bx/b');
+  assert.equal(bad.profile.selfLevel, undefined);
+  assert.equal(bad.profile.minutesPerDay, undefined);
+  assert.equal(bad.examDate, '');
+  assert.equal(P.fromAnswers({ name: 'x'.repeat(50) }, D).profile.name.length, 30);
+});
+
+test('the week line shows the target only when the first run set one', () => {
+  assert.equal(P.weekLine(12, {}), '🔥 12 min cette semaine');
+  assert.equal(P.weekLine(undefined, null), '🔥 0 min cette semaine');
+  assert.equal(P.weekLine(12, { minutesPerDay: 20 }), '🔥 12 / 140 min cette semaine');
+});

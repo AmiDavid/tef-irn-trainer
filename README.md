@@ -167,6 +167,13 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
   in the usual order: je, tu, il / elle, nous, vous, ils / elles. « Autres verbes fréquents » keeps its three key forms.
 - Tables with 6+ columns get the class `wide`: on a phone they scroll sideways with the first column (the verb) kept in view.
 
+## Neutral first run (build 48)
+
+- A browser with no saved state gets a short first run: first name, exam date, self-rated level (A2, B1, B2), minutes a day, then the mini-exam as an optional placement. Every answer is optional and « Passer » skips it. The greeting stays « Bonjour » until a first name is given, and the skill bars show « à évaluer » until there are results.
+- Guests (`?guest=Name`) and anyone with saved state never see it.
+- A device that already has saved state copies the seeded profile and its error list into that saved state once (`profile`, `seedErrors`), and from then on shows its own copy, which syncs with the rest of the state. The next build takes the seeded profile out of `data.js`.
+- Helpers and tests: `TEF_PROFILE` in `data.js`, `tests/firstrun.test.cjs`, and the first-run checks at the top of `qa/ui-qa.txt`.
+
 ## Running locally
 
 Serve this folder over HTTP, e.g. `python -m http.server 8000`, then open `http://localhost:8000`.
