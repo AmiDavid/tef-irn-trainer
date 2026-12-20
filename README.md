@@ -1,8 +1,8 @@
-# TEF B2 Coach — v2
+# Pasko — v2
 
 > Independent practice tool, not affiliated with or endorsed by CCI Paris Île-de-France / Le français des affaires, the organiser of the TEF IRN. TEF and TEF IRN are exams of the CCI Paris Île-de-France.
 
-A mobile-first PWA for personal TEF IRN preparation. The initial learner profile is seeded from the 30 Sep 2026 diagnostic.
+Pasko (formerly TEF B2 Coach) is a mobile-first PWA for personal TEF IRN preparation. The initial learner profile is seeded from the 30 Sep 2026 diagnostic.
 
 ## What's in v2 (build 11)
 
@@ -173,6 +173,13 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - Guests (`?guest=Name`) and anyone with saved state never see it.
 - A device that already has saved state copies the seeded profile and its error list into that saved state once (`profile`, `seedErrors`), and from then on shows its own copy, which syncs with the rest of the state. The next build takes the seeded profile out of `data.js`.
 - Helpers and tests: `TEF_PROFILE` in `data.js`, `tests/firstrun.test.cjs`, and the first-run checks at the top of `qa/ui-qa.txt`.
+
+## The name Pasko (build 49)
+
+- The app calls itself Pasko. The product name is a working name: it has not been checked in trademark registers or domain lists, so keep it easy to change.
+- Descriptive mentions of the exam stay as they are (« TEF IRN B2 », « Mon tuteur TEF », « pas un score TEF officiel »), and the disclaimer above still applies: Pasko is not affiliated with the CCI Paris Île-de-France.
+- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Code comments and workflow names still say TEF B2 Coach and are not shown.
+- Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
 ## Running locally
 
