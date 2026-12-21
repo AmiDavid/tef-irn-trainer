@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "TEF B2 Coach",
-  "short_name": "TEF B2",
+  "name": "Pasko",
+  "short_name": "Pasko",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
