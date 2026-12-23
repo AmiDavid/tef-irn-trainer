@@ -181,6 +181,16 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Code comments and workflow names still say TEF B2 Coach and are not shown.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
+## ✍️ Dictée flash (build 51)
+
+Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once by the browser's French voice (one replay is allowed, and counted), the learner types it, and a word-level diff marks each wrong, missing and extra word, with the right sentence below. A series is 5 sentences and takes 2 to 5 minutes. It works offline and makes no AI or network call.
+
+- **Sentences** come only from the app's own listening transcripts (`content/listening.js`), cut into single sentences of 6 to 14 words. Sentences with digits, abbreviations, proper names, fillers (« euh ») or quotes are skipped: about 160 remain. The picker stays near the learner's level (the level chosen on the Écoute card, else the listening estimate, else B1), takes one sentence per transcript, and does not bring back a sentence done right in the last 7 days.
+- **The diff** reuses `errcount.js` (`hunks`, and `words`, now exported): case, commas, apostrophe style and the final point are ignored; accents count.
+- **Results** are kept in `S.dictee` (`done`, `n`, `ok`, `replays`, `series`), never in `S.items`, so a dictation does not move the level estimates. A saved state without `S.dictee` loads as before.
+- **No French voice**: the drill says so plainly instead of staying silent.
+- Code: `dictee.js` (picker and diff also load from Node), tests in `tests/dictee.test.cjs` and `tests/errcount.test.cjs`, a browser check in `qa/ui-qa.txt`.
+
 ## Running locally
 
 Serve this folder over HTTP, e.g. `python -m http.server 8000`, then open `http://localhost:8000`.

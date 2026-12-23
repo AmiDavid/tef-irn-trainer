@@ -595,3 +595,21 @@ td.mais-col{font-style:italic}
 .update-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:75;display:flex;align-items:center;gap:10px;width:min(460px,calc(100vw - 32px));box-sizing:border-box;background:#111827;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px}
 .update-bar span{flex:1}.update-bar .btn{flex:none}.update-bar .close{width:30px;height:30px;font-size:16px;flex:none}
 @media (min-width:900px){.update-bar{bottom:24px}}
+
+/* ===== Dictée flash (build 51): one sentence heard once, typed, word-level diff ===== */
+.dictee .dictee-label{display:block;margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--seine)}
+.dictee .dictee-input{width:100%;font-size:17px;line-height:1.5;min-height:92px}
+.dictee .dictee-input:disabled{opacity:.55}
+.dictee .runner-nav .muted{font-size:12.5px;flex:1;min-width:0}
+.dictee-result.good{border-color:#3fae80}
+.dictee-diff{font-size:18px;line-height:2;margin:10px 0 6px;overflow-wrap:anywhere}
+.dx{border-radius:6px;padding:2px 5px;white-space:normal}
+.dx .dx-del{color:var(--red);text-decoration:line-through;text-decoration-thickness:2px}
+.dx .dx-ins{color:var(--green);text-decoration:none;font-weight:700}
+.dx-wrong{background:rgba(255,138,138,.12)}
+.dx-missing{background:rgba(103,212,163,.14);border-bottom:2px dashed var(--green)}
+.dx-extra{background:rgba(255,138,138,.12)}
+.dictee-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;margin:0 0 6px}
+.dictee-typed{margin:0 0 10px;overflow-wrap:anywhere}
+.dictee .dots{margin-bottom:8px}
+.dictee-card{margin-top:14px}

@@ -58,7 +58,7 @@
     if(n<1)return base;
     return /\b(une|deux|trois|quatre|cinq|\d+) erreurs?\b/.test(base)?base.replace(/\b(une|deux|trois|quatre|cinq|\d+) erreurs?\b/,phrase):base;
   }
-  const api={count,instruction,hunks};
+  const api={count,instruction,hunks,words}; // words: the same word list, for the dictation's word-by-word diff (dictee.js)
   root.TEF_ERRCOUNT=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
