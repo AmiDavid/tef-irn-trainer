@@ -39,3 +39,20 @@ test('AI mix question with one error from each subject says two (reported 24 Nov
   assert.equal(E.count(x.prompt, x.answers), 2);
   assert.equal(E.instruction(x), 'Cette phrase contient deux erreurs. Réécris-la correctement.');
 });
+
+/* Dictée flash (build 51) uses the same word list and hunks for its diff: typed sentence against the transcript. */
+test('dictation: a missing word, an accent slip, an extra word, an apostrophe variant', () => {
+  const right = 'Il faut prendre l’escalier à gauche.';
+  // a missing word: one change, nothing typed in its place
+  let h = E.hunks('Il faut prendre l’escalier gauche', right);
+  assert.deepEqual(h, [{ del: [], ins: ['à'], at: 4 }]);
+  // an accent slip counts: « a » is not « à »
+  h = E.hunks('Il faut prendre l’escalier a gauche', right);
+  assert.deepEqual(h, [{ del: ['a'], ins: ['à'], at: 4 }]);
+  // an extra word
+  h = E.hunks('Il faut bien prendre l’escalier à gauche', right);
+  assert.deepEqual(h, [{ del: ['bien'], ins: [], at: 2 }]);
+  // a straight apostrophe, no capital, no final point: no change at all
+  assert.deepEqual(E.hunks("il faut prendre l'escalier à gauche", right), []);
+  assert.deepEqual(E.words("Il faut prendre l'escalier, à gauche !"), ['il', 'faut', 'prendre', 'l’escalier', 'à', 'gauche']);
+});

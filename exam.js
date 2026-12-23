@@ -335,15 +335,21 @@ function renderHistory(){
 function practiceCard(kind,root){
   const items=D()[kind],seen=items.filter(x=>S().seen[x.id]).length,est=compEstimate(kind),lv=S().practiceLevel||'all';
   const counts=LEVELS.map(L=>`${L} : ${items.filter(x=>x.level===L).length}`).join(' • ');
-  root.innerHTML=`<div class="card"><h2>${SKILL[kind]}</h2><p>${kind==='reading'?'Documents de la vie quotidienne, administratifs et articles.':'Annonces, messages, dialogues et chroniques lus par la voix du navigateur, une seule écoute.'} ${items.length} questions (${counts}).</p><div class="vocab-filter-row">${['all',...LEVELS].map(L=>`<button class="vocab-filter ${lv===L?'active':''}" data-plevel="${L}">${L==='all'?'Tous niveaux':L}</button>`).join('')}</div><div class="button-row"><button class="btn" id="startSeries">Série de 5 questions</button><button class="btn ghost" id="startSection">Épreuve chronométrée (${kind==='reading'?F().reading.questions+' q • '+F().reading.minutes:F().listening.questions+' q • '+F().listening.minutes} min)</button></div><p class="muted">Déjà vues : ${seen}/${items.length}${est?` • niveau estimé : <strong>${est.level}</strong> (${est.note})`:''}</p></div>`;
+  root.innerHTML=`<div class="card"><h2>${SKILL[kind]}</h2><p>${kind==='reading'?'Documents de la vie quotidienne, administratifs et articles.':'Annonces, messages, dialogues et chroniques lus par la voix du navigateur, une seule écoute.'} ${items.length} questions (${counts}).</p><div class="vocab-filter-row">${['all',...LEVELS].map(L=>`<button class="vocab-filter ${lv===L?'active':''}" data-plevel="${L}">${L==='all'?'Tous niveaux':L}</button>`).join('')}</div><div class="button-row"><button class="btn" id="startSeries">Série de 5 questions</button><button class="btn ghost" id="startSection">Épreuve chronométrée (${kind==='reading'?F().reading.questions+' q • '+F().reading.minutes:F().listening.questions+' q • '+F().listening.minutes} min)</button></div><p class="muted">Déjà vues : ${seen}/${items.length}${est?` • niveau estimé : <strong>${est.level}</strong> (${est.note})`:''}</p></div>${kind==='listening'&&window.TEF_DICTEE?.start?dicteeCard():''}`;
   $$('[data-plevel]',root).forEach(b=>b.onclick=()=>{S().practiceLevel=b.dataset.plevel;app().save();practiceCard(kind,root)});
   $('#startSeries',root).onclick=()=>series(kind);
   $('#startSection',root).onclick=()=>startMock(kind);
+  const d=$('#startDictee',root);if(d)d.onclick=()=>window.TEF_DICTEE.start();
+}
+/* « Dictée flash » (dictee.js): its own small record, S.dictee, never S.items. */
+function dicteeCard(){
+  const r=S().dictee,tried=r&&r.n>0;
+  return `<div class="card dictee-card"><h2>✍️ Dictée flash</h2><p>Une phrase lue une seule fois par la voix du navigateur : tu l’écris, et chaque mot manqué est montré. 5 phrases, 2 à 5 minutes, sans connexion.</p><div class="button-row"><button class="btn" id="startDictee">Dictée de 5 phrases</button></div>${tried?`<p class="muted">Phrases sans faute : ${r.ok}/${r.n}</p>`:''}</div>`;
 }
 function refresh(){renderHistory();const v=$('#view-practice');if(v?.classList.contains('active'))app().practice?.()}
 function init(){
   $$('[data-mock]').forEach(b=>b.onclick=()=>startMock(b.dataset.mock));
   renderHistory();
 }
-window.TEF_EXAM={mockLive:()=>Boolean(R&&R.type==='mock'&&!R.finished),init,series,startMock,practiceCard,renderHistory,skillEstimates,speakItem,recognize,compEstimate};
+window.TEF_EXAM={mockLive:()=>Boolean(R&&R.type==='mock'&&!R.finished),init,refresh,series,startMock,practiceCard,renderHistory,skillEstimates,speakItem,recognize,compEstimate};
 })();

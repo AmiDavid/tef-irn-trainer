@@ -886,6 +886,71 @@ async function visible(page,selector){
       assert.equal(await up.locator(".update-bar").count(),0,"update bar closes");
       await up.close();
     }
+    {
+      /* Build 51 — Dictée flash at 390 px: one listen and one replay, the word diff, the series score, its own record
+         (never S.items), the network cut after loading, and the plain message when the device has no French voice. */
+      const stub=fr=>{
+        const said=[];window.__said=said;
+        class U{constructor(t){this.text=t}}
+        window.SpeechSynthesisUtterance=U;
+        const synth={speaking:false,getVoices:()=>fr?[{lang:"fr-FR",name:"Amélie"},{lang:"en-US",name:"Samantha"}]:[{lang:"en-US",name:"Samantha"}],
+          cancel(){},speak(u){said.push(u.text);setTimeout(()=>{u.onstart&&u.onstart();u.onend&&u.onend()},20)},addEventListener(){},set onvoiceschanged(v){}};
+        Object.defineProperty(window,"speechSynthesis",{value:synth,configurable:true});
+      };
+      const dp=await browser.newPage({viewport:{width:390,height:844}});
+      const derr=[];dp.on("pageerror",e=>derr.push(e.message));
+      await dp.addInitScript(stub,true);
+      await dp.goto(base);
+      await dp.evaluate(()=>{const S=window.TEF_APP.S;S.items=[{k:"listening",lv:"B2",ok:1}];S.practiceLevel="A2";window.TEF_APP.show("practice")});
+      await dp.locator('#practiceTabs [data-tab="listening"]').click();
+      await (await visible(dp,"#startDictee")).click();
+      await dp.route("**/*",r=>r.abort()); // from here on, no network
+      for(let k=0;k<5;k++){
+        await visible(dp,"#dPlay");
+        assert.ok(await dp.locator("#dInput").isDisabled(),"no typing before listening");
+        await dp.locator("#dPlay").click();
+        await dp.waitForFunction(()=>!document.querySelector("#dInput").disabled);
+        assert.ok(await dp.locator("#dPlay").isDisabled(),"a sentence is played once");
+        const text=await dp.evaluate(()=>window.__said[window.__said.length-1]);
+        assert.ok(!/\d/.test(text)&&text.split(/\s+/).length>=6,"dictation sentence: "+text);
+        if(k===0){
+          await dp.locator("#dReplay").click();
+          await dp.waitForFunction(()=>document.querySelector("#dReplay").hidden&&!document.querySelector("#dInput").disabled);
+          assert.equal(await dp.evaluate(()=>window.__said.length),2,"one replay, and only one");
+          const words=text.replace(/[.!?]+$/,"").split(/\s+/);
+          await dp.locator("#dInput").fill(words.slice(0,2).concat(["zzz"],words.slice(3,-1)).join(" ")); // one wrong word, the last one missing
+          await dp.locator("#dCheck").click();
+          await visible(dp,"#dDiff");
+          assert.ok(await dp.locator("#dDiff .dx-wrong").count()>=1,"wrong word marked");
+          assert.ok(await dp.locator("#dDiff .dx-missing").count()>=1,"missing word marked");
+          assert.equal((await dp.locator("#dRight").innerText()).trim(),text,"the right sentence is shown");
+          assert.ok(/réécoute utilisée/.test(await dp.locator(".dictee-result .kicker").innerText()),"the replay is counted");
+        }else{
+          await dp.locator("#dInput").fill(text.toLowerCase().replace(/’/g,"'").replace(/[.!?]+$/,""));
+          await dp.locator("#dCheck").click();
+          await visible(dp,".dictee-result.good");
+        }
+        assert.ok(await dp.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,"dictation overflows at 390 px");
+        await dp.locator("#dNext").click();
+      }
+      assert.equal((await (await visible(dp,"#dScore")).innerText()).trim(),"4/5","series score");
+      const st=await dp.evaluate(()=>JSON.parse(localStorage.getItem("tef-b2-v1")));
+      assert.deepEqual(st.items,[{k:"listening",lv:"B2",ok:1}],"a dictation must not write into S.items");
+      assert.deepEqual([st.dictee.n,st.dictee.ok,st.dictee.replays,st.dictee.series,Object.keys(st.dictee.done).length],[5,4,1,1,4],"dictation record");
+      await dp.locator("#dDone").click();
+      assert.equal(await dp.locator("#dicteeRunner:visible").count(),0,"the drill closes");
+      assert.deepEqual(derr,[],"page errors in the dictation: "+derr.join(" | "));
+      await dp.close();
+      const nv=await browser.newPage({viewport:{width:390,height:844}});
+      await nv.addInitScript(stub,false);
+      await nv.goto(base);
+      await nv.evaluate(()=>window.TEF_APP.show("practice"));
+      await nv.locator('#practiceTabs [data-tab="listening"]').click();
+      await (await visible(nv,"#startDictee")).click();
+      assert.ok(/Aucune voix française/.test(await (await visible(nv,"#dicteeRunner .feedback")).innerText()),"no French voice: say so");
+      assert.equal(await nv.locator("#dPlay").count(),0,"no silent drill");
+      await nv.close();
+    }
     console.log("UI QA OK");
   } finally {
     await browser.close();
