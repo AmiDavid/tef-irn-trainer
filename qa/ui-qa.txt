@@ -90,6 +90,17 @@ async function visible(page,selector){
       await page.close();
     }
 
+    /* Build 58: no view is wider than a phone screen (Scan was 454 px and Tutor 478 px at 390). */
+    for(const width of [360,390]){
+      const p=await browser.newPage({viewport:{width,height:844}});
+      await p.goto(base,{waitUntil:"networkidle"});
+      const wide=await p.evaluate(()=>{const views=[...document.querySelectorAll(".view")];
+        return views.map(v=>{views.forEach(o=>o.classList.toggle("active",o===v));return [v.id,document.documentElement.scrollWidth]})
+          .filter(([,w])=>w>document.documentElement.clientWidth+1)});
+      assert.deepEqual(wide,[],"views wider than the screen at "+width);
+      await p.close();
+    }
+
     const page=await browser.newPage({viewport:{width:412,height:915}});
     const pageErrors=[];
     page.on("pageerror",e=>pageErrors.push(e.message));
