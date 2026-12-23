@@ -161,6 +161,34 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - Variety: each batch leans on the next line of the subject’s fiche (`focus`, so every rule and table row gets its turn) and on
   the next everyday context (`theme`); the avoid list mixes the newest prompts with older ones picked at random.
 
+### Backup and restore of this app’s tables
+
+The database is shared, so these steps touch `learner_state`, `study_events` and `tef_ai_questions` only. Never use the
+dashboard’s own restore for this app: it brings the whole project back in time, the other apps included.
+
+You need `psql` (PostgreSQL’s command-line tool) and the **Session pooler** connection string, without the password (Supabase
+dashboard → Connect). `psql` asks for the password; keep neither in this repo, which is public.
+
+1. **Back up.** In a new folder outside this repo, named after the day:
+   `psql "<connection string>" -f <repo>/supabase/backup/backup.sql`. It only reads. It writes three `pasko-….csv` files and
+   prints one `COPY n` line for each: note the three counts. The files hold learners’ data: keep them private.
+2. **Rehearse a restore.** In that same folder: `psql "<connection string>" -f <repo>/supabase/backup/restore.sql`. It does
+   everything, prints a table of counts, then undoes it all. `in_backup` must equal the counts of step 1, `not_restored` must be 0;
+   `no_account` counts rows whose account no longer exists (they are left out).
+3. **Restore**: the same command with `-v commit=yes`. Missing rows come back with their ids, dates and order; nothing is
+   deleted, and progress that is already there is kept.
+4. **Put one account’s progress back** to the backup: add `-v replace_user=<user id>` (Supabase → Authentication → Users).
+   The restored copy is dated now, so a phone takes it at its next sync; a phone used after that moment but before it syncs
+   sends its own copy instead, so sync the phones first.
+
+- If a table itself is gone, run its file from `supabase/migrations/` first (`004_tef_ai_questions.sql`, or that table’s
+  part of `001_init.sql`, which stops if the other table is still there), then restore. `004` matches the live table (read on 23 Dec 2026), so on the live database it changes nothing
+  (this closes point 2 of « Next production steps »).
+- A restore needs the same accounts: in another Supabase project the user ids differ, and every row would be left out.
+- Tested by `tests/restore.test.cjs` on a throwaway PostgreSQL: backup, loss of all three tables, rehearsal, restore, a damaged
+  file, and other apps’ tables unchanged. It is skipped where PostgreSQL is not installed. Never tried on the live database.
+- New tables of this app (`tef_…`) are not in the backup until they are added to both files and to the test.
+
 ## One verb table (build 38)
 
 - « Présent des verbes irréguliers fréquents » (g11): the two tables (je / nous / ils, then tu / il / vous) are now one table
