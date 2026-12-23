@@ -191,7 +191,7 @@ Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once b
 - **No French voice**: the drill says so plainly instead of staying silent.
 - Code: `dictee.js` (picker and diff also load from Node), tests in `tests/dictee.test.cjs` and `tests/errcount.test.cjs`, a browser check in `qa/ui-qa.txt`.
 
-## 🎯 Jour J (build 52)
+## 🎯 Jour J (build 53)
 
 Once the exam date is set (the same `S.examDate` as the plan view and the first run), the last 14 days change shape. The countdown line on the home screen opens a sheet that explains the routine, lists the mock days and lets the learner set, change or clear the date.
 

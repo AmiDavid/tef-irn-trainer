@@ -613,7 +613,7 @@ td.mais-col{font-style:italic}
 .dictee-typed{margin:0 0 10px;overflow-wrap:anywhere}
 .dictee .dots{margin-bottom:8px}
 .dictee-card{margin-top:14px}
-/* « Jour J » (build 52): the routine of the last 14 days before the exam */
+/* « Jour J » (build 53): the routine of the last 14 days before the exam */
 .jj-open{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(159,196,255,.45);text-underline-offset:3px;min-height:24px;display:inline-flex;align-items:center}
 .jj-open:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
 .jj-banner{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border:1px solid rgba(243,198,109,.5);border-radius:14px;background:rgba(243,198,109,.08);margin:0 0 14px}
