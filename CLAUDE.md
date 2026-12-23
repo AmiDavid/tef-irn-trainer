@@ -14,6 +14,8 @@ This repo is public. Never commit keys, tokens, project references, email addres
   - `study.js`: flashcards, vocabulary, grammar pages. `exam.js`: examen blanc and mini-exams.
   - `topic.js`: lesson pages, notebook, answer checking, `ruleMatch`, `lessonLines()`. `daily.js`: leçon du jour, parcours, review picks.
   - `generators.js`: automatic drills. `conjugate.js`: conjugation engine. `bank.js`, `errcount.js`: practice bank and error counts.
+  - `errmap.js`: Carte de mes erreurs (ranking of the most-missed fiche lines, pure and usable from Node; the card in « Mes erreurs »).
+  - `jourj.js`: Jour J, the last 14 days before the exam (`plan` and `label` are pure; the card is in `daily.js`).
   - `dictee.js`: Dictée flash (sentence picker, word diff, the drill); its record is `S.dictee`, never `S.items`.
   - `connected.js`: Supabase sign-in and sync, calls to `api/`. `aibank.js`: AI question bank (IndexedDB + Supabase).
   - `translate.js`: word translation pane. `sw.js`: service worker (offline cache). `styles.css`, `manifest.webmanifest`, icons.

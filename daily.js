@@ -91,7 +91,7 @@ const streakOf=L=>!L||!L.ok?0:(L.n||1);
 const restDays=L=>{const n=streakOf(L);return n?REST[Math.min(n,REST.length)-1]:0};
 /* Days until a question is back: > 0 while it rests. */
 const restLeft=L=>L&&L.ok&&L.d?restDays(L)-dayDiff(L.d,localDay()):0;
-function logAnswer(tid,i,ok){if(typeof i!=='number')return;const k=tid+':'+i,L=C().qlog[k];C().qlog[k]={t:Date.now(),d:localDay(),ok:ok?1:0,n:ok?streakOf(L)+1:0}}
+function logAnswer(tid,i,ok){if(typeof i!=='number')return;const k=tid+':'+i,L=C().qlog[k];C().qlog[k]={t:Date.now(),d:localDay(),ok:ok?1:0,n:ok?streakOf(L)+1:0,...(window.TEF_ERRMAP?.bump(L,ok)||{})}} // a, m: answers and misses, for the error map (errmap.js, build 53)
 const resting=(tid,i)=>restLeft(C().qlog[tid+':'+i])>0;
 const seenCount=id=>Object.keys(C().qlog).filter(k=>k.startsWith(id+':')).length;
 /* How far the learner is through a topic's bank: questions seen, and those whose last answer was wrong (they come back first). */

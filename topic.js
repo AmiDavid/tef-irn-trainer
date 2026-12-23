@@ -480,8 +480,8 @@ function focusLines(id){
   return (out.length?out:(plus(id).rule||[]).map(T)).filter(t=>t.length>12);
 }
 function avoidOf(list){const p=list.map(x=>x.type==='mcq'&&!/_{3,}/.test(x.prompt||'')?(x.choices||[])[x.answer]:(x.prompt||(x.answers||[])[0]||(x.words||[]).join(' '))).filter(Boolean);return p.length<=120?p:[...shuffle(p.slice(0,-60)).slice(0,60),...p.slice(-60)]}
-function fetchAI(id){
-  const g=card(id),p=plus(id),f=focusLines(id),fi=turn(id,f.length);
+function fetchAI(id,line){ // line: a fiche line to aim at (the error map, build 53); otherwise the subject's lines in turn
+  const g=card(id),p=plus(id),f=line?[line]:focusLines(id),fi=line?0:turn(id,f.length);
   return window.TEF_CONNECTED.generateExercises({topic:{id,title:g.title,short:g.short,rule:p.rule||[g.details],mistakes:(g.mistakes||[]).map(m=>`${m.wrong} → ${m.right}`)},n:10,level:'mix',
     focus:fi<0?'':f[fi],theme:CONTEXTS[turn('ctx',CONTEXTS.length)],avoid:avoidOf(practiceItems(id)),overused:overusedOf(practiceItems(id))});
 }
@@ -800,5 +800,5 @@ function init(){
   route();
 }
 window.TEF_TOPIC={init,open:(id,o)=>{origin=o||'grammar';go('#g/'+id)},copy:(id,o)=>{origin=o||'grammar';go('#c/'+id)},practice:id=>go('#gp/'+id),
-  session:(cfg)=>{origin='today';session(cfg,false);const t=window.TEF_DAILY?.ensureDay?.()?.topicId;if(t)topUp(t)},check,norm,practiceItems,answerKey,diversify,spread,overusedOf,isFlagged,levelOf,lessonLines,notebookLines:linesFor,ruleMatch,rulePanel,closeRule,queueAI,queued,topUp,aiQueued:queued,invalidate,unseenAI,mix,mixItems,studied,updatesOf,markCopied,notebookUpdates,invalidate,moreFor,unlimited,generateAI,route,current:()=>P&&{key:P.key,items:P.items.map(o=>({tid:o.tid,i:o.i,x:o.x})),idx:P.idx}};
+  session:(cfg)=>{origin='today';session(cfg,false);const t=window.TEF_DAILY?.ensureDay?.()?.topicId;if(t)topUp(t)},check,norm,practiceItems,answerKey,diversify,spread,overusedOf,isFlagged,levelOf,lessonLines,notebookLines:linesFor,ruleMatch,rulePanel,closeRule,aiForLine:async(id,line)=>storeBatch(await fetchAI(id,line),id),queueAI,queued,topUp,aiQueued:queued,invalidate,unseenAI,mix,mixItems,studied,updatesOf,markCopied,notebookUpdates,invalidate,moreFor,unlimited,generateAI,route,current:()=>P&&{key:P.key,items:P.items.map(o=>({tid:o.tid,i:o.i,x:o.x})),idx:P.idx}};
 })();
