@@ -952,7 +952,7 @@ async function visible(page,selector){
       await nv.close();
     }
     {
-      /* Jour J (build 55): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
+      /* Jour J (build 56): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
          Invented dates, simulated with window.__TEF_TODAY__. */
       const jp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
       const jerr=[];jp.on("pageerror",e=>jerr.push(e.message));

@@ -44,7 +44,7 @@ const study=read("study.js"), exam=read("exam.js");
 assert.ok(exam.includes('id="startDictee"')&&exam.includes("TEF_DICTEE.start()"),"listening practice card must open the Dictée flash");
 assert.ok(dictee.includes("S.dictee")&&!/S\(?\)?\.items|logItem/.test(dictee),"dictation results must stay out of S.items");
 assert.ok(!/fetch\(|XMLHttpRequest|supabase/i.test(dictee),"the dictation makes no network call");}
-/* Jour J (build 55): pure plan, one mock entry point, no second date field, no network. */
+/* Jour J (build 56): pure plan, one mock entry point, no second date field, no network. */
 {const jourj=read("jourj.js"),daily=read("daily.js");
 assert.ok(jourj.includes("function plan(")&&jourj.includes("module.exports"),"the Jour J plan must load from Node");
 assert.ok(jourj.includes("S().examDate")&&!/S\(\)\.(examDay|jourJDate)/.test(jourj),"Jour J uses S.examDate, never a second date");
