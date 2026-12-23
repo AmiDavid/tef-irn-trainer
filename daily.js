@@ -2,7 +2,7 @@
    Steps: 1 read the lesson · 2 copy it into the notebook · 3 basic questions · 4 review of earlier topics (from day 2).
    An unfinished day carries over to the next day; review questions are picked by spacing (yesterday, ~3, ~7, ~14, ~28
    lessons ago) and by weakness, preferring questions answered wrong or never seen. « Encore 10 questions » adds more.
-   Build 53: with an exam date, the last 14 days follow jourj.js (smallest size, review first, a mock every 3 days, no new
+   Build 56: with an exam date, the last 14 days follow jourj.js (smallest size, review first, a mock every 3 days, no new
    subject in the last 7 days, a warm-up on the eve, nothing on the day). */
 (()=>{
 'use strict';
@@ -29,7 +29,7 @@ function C(){
   if(!SIZES[c.size])c.size=15;
   return c;
 }
-/* « Jour J » (build 53): today's shape from the exam date; with no date, or far from it, nothing changes. */
+/* « Jour J » (build 56): today's shape from the exam date; with no date, or far from it, nothing changes. */
 const JJ=()=>window.TEF_JOURJ,jj=()=>JJ()?JJ().plan(localDay(),S().examDate,S().mocks):{type:'none',newTopic:true};
 /* The learner's own size is kept; the taper only reads the smallest one while it lasts. */
 const size=()=>SIZES[jj().size]||SIZES[C().size];
@@ -258,6 +258,7 @@ function streak(){
 function render(){
   const root=$('#lessonDay');if(!root||!window.TEF_TOPIC)return;
   const J=jj();
+  root.classList.toggle('jj-quiet',J.type==='exam'||J.type==='eve'); // styles.css hides the extra tasks below the card
   if(J.type==='exam'||J.type==='eve'){renderJourJ(root,J);return} // no lesson record is touched on these two days
   const c=C(),d=ensureDay(),P=path(),total=P.length,doneN=c.seq.length,st=streak(),sz=size();
   const taper=J.type==='taper';
@@ -303,7 +304,7 @@ function render(){
   $('#ldAdvance')&&($('#ldAdvance').onclick=()=>{advance();TEF_TOPIC.open(C().day.topicId,'today')});
   bindCommon(root);
 }
-/* ---------- « Jour J » (build 53) ---------- */
+/* ---------- « Jour J » (build 56) ---------- */
 /* A line above the lesson: the taper, a passed date, or (once) the invitation to set a date. */
 function jjBanner(J){
   if(J.type==='taper')return `<div class="jj-banner"><strong>🎯 Jour J dans ${J.daysLeft} jours</strong><span>${J.newTopic?'Révision d’abord, 10 questions par jour, un examen blanc tous les 3 jours.':'Plus de nouveau sujet : révision des points faibles, et un examen blanc tous les 3 jours.'}</span><button class="link-btn" data-jj="open">Voir la routine</button></div>`;

@@ -1,5 +1,5 @@
 /*
- * « Jour J » (build 53): once the learner has set the exam date (S.examDate), the last 14 days change shape.
+ * « Jour J » (build 56): once the learner has set the exam date (S.examDate), the last 14 days change shape.
  *   - taper, 14 to 2 days before: one examen blanc every 3 days (13, 10, 7 and 4 days before), the smallest question
  *     size, review of weak points first, and no new subject in the last 7 days;
  *   - eve, 1 day before: a 15-minute warm-up only (flashcards and a short review), nothing new;

@@ -1,4 +1,4 @@
-/* Support (build 55): the contact address and the error reports that reach the publisher.
+/* Support (build 56): the contact address and the error reports that reach the publisher.
    - CONTACT is the one place the support address lives. Empty = every « Contact » link stays hidden.
      It must be a support mailbox of the product, never a personal address (this repo is public).
    - A report on a question (« Signaler une erreur ») always stays in the learner's own saved state (S.flags, topic.js).

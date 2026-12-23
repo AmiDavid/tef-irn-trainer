@@ -190,7 +190,7 @@ async function visible(page,selector){
     await answerCurrent(false,async()=>{await visible(page,"#exFlag");await page.locator("#exFlag").click()});
     assert.ok(await page.evaluate(k=>{const i=+k.split(":")[1];return TEF_TOPIC.isFlagged(TEF_TOPIC.practiceItems("g7")[i])&&!TEF_DAILY.pickFrom("g7",500).includes(i)},second[0]),"a reported question is never picked again");
     assert.equal(await page.evaluate(()=>Object.keys(TEF_APP.S.flags||{}).length),1,"the report is saved with the progress");
-    /* Build 55: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
+    /* Build 56: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
     assert.equal(await page.evaluate(()=>TEF_SUPPORT.contactHref("x")===""&&document.querySelector("[data-contact]").hidden),true,"no address set: the Contact link stays hidden");
     await page.evaluate(()=>{const nil=new Proxy(function(){},{get:(_,k)=>k==="then"?f=>f({data:null,error:null}):nil,apply:()=>nil});window.__nil=nil;window.__flags=[];Object.assign(TEF_CONNECTED,{session:{user:{id:"u-test"}},supabase:{from:t=>t!=="tef_flags"?window.__nil:({insert:async r=>{window.__flags.push({t,r});return {error:null}}})}})});
     await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagText");
@@ -1094,11 +1094,13 @@ async function visible(page,selector){
       assert.equal(await jp.locator("#examCountdown").textContent(),"Examen demain : échauffement léger");
       assert.ok(/Échauffement · 15 min/.test(await jp.locator("#lessonDay .plaque-name").textContent()));
       assert.deepEqual(await keys(),["cards","review"],"the eve: flashcards and a short review only");
+      assert.equal(await jp.locator("#todayTasks").isVisible(),false,"the eve: no extra tasks under the warm-up");
       await fits("the eve");await shot("jourj-eve-night");
       await at("2031-03-11",null);
       await visible(jp,"#lessonDay .jj-calm");
       assert.equal(await jp.locator("#examCountdown").textContent(),"Jour J : c’est aujourd’hui");
       assert.deepEqual(await keys(),[],"the day: no tasks");
+      assert.equal(await jp.locator("#todayTasks").isVisible(),false,"the day: no extra tasks under the card");
       await fits("the day");await shot("jourj-day-night");
       assert.deepEqual(await jp.evaluate(()=>{const d=TEF_APP.S.course.day;return [d.topicId,d.read,d.date]}),[first,true,"2031-03-01"],"the eve and the day leave the unfinished subject alone");
       // The day after: never shown as coming; the unfinished subject is back with its steps.
@@ -1107,6 +1109,7 @@ async function visible(page,selector){
       assert.equal(await jp.locator("#examCountdown").textContent(),"Objectif : B2 au TEF IRN");
       assert.deepEqual(await jp.evaluate(()=>{const d=TEF_APP.S.course.day;return [d.topicId,d.read]}),[first,true],"the subject comes back after the date");
       assert.equal(await jp.locator("#lessonDay [data-size]").count(),3,"after the date the size choice is back");
+      assert.equal(await jp.locator("#todayTasks").isVisible(),true,"after the date the extra tasks are back");
       await fits("the day after");await shot("jourj-passed-night");
       await jp.locator('#lessonDay [data-jj="clear"]').click();
       assert.equal(await jp.evaluate(()=>TEF_APP.S.examDate),"");

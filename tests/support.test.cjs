@@ -1,5 +1,5 @@
 'use strict';
-// Error reports (build 55): a signed-in learner's report inserts one row into tef_flags; signed out, guest or offline, nothing breaks.
+// Error reports (build 56): a signed-in learner's report inserts one row into tef_flags; signed out, guest or offline, nothing breaks.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

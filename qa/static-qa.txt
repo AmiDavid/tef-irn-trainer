@@ -63,7 +63,7 @@ assert.equal(manifest.display,"standalone");
 assert.ok(manifest.icons.some(x=>x.sizes==="192x192"&&x.type==="image/png"),"192 PNG icon missing");
 assert.ok(manifest.icons.some(x=>x.sizes==="512x512"&&x.type==="image/png"),"512 PNG icon missing");
 
-/* Build 55: support file, error reports, landing pages. */
+/* Build 56: support file, error reports, landing pages. */
 {const support=read("support.js"), topic=read("topic.js"), lib=read("api/_lib.js"), ci=read(".github/workflows/ci.yml");
 const contact=(support.match(/const CONTACT='([^']*)'/)||[])[1];
 assert.ok(contact!==undefined,"support.js must hold the one CONTACT constant");
