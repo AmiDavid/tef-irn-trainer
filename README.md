@@ -178,7 +178,7 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 
 - The app calls itself Pasko. The product name is a working name: it has not been checked in trademark registers or domain lists, so keep it easy to change.
 - Descriptive mentions of the exam stay as they are (« TEF IRN B2 », « Mon tuteur TEF », « pas un score TEF officiel »), and the disclaimer above still applies: Pasko is not affiliated with the CCI Paris Île-de-France.
-- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Code comments and workflow names still say TEF B2 Coach and are not shown.
+- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Since build 54, file headers, workflow names, the APK file name and the docs say Pasko too.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
 ## ✍️ Dictée flash (build 51)

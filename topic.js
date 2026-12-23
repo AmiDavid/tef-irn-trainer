@@ -1,4 +1,4 @@
-/* TEF B2 Coach — one page per grammar topic (lesson + notes + summary), a notebook page to copy by hand,
+/* Pasko — one page per grammar topic (lesson + notes + summary), a notebook page to copy by hand,
    and a practice runner with typed answers checked automatically.
    Routes: #g/<id> lesson · #c/<id> notebook copy · #gp/<id> topic practice · #gs/<key> session started by the daily plan. */
 (()=>{
