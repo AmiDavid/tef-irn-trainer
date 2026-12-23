@@ -181,6 +181,36 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Code comments and workflow names still say TEF B2 Coach and are not shown.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
+## Monthly AI allowance (build 50)
+
+Every AI route now passes one gate and one counter (`api/_quota.js`), so the app can later open to other learners
+without open-ended cost. Nothing changes for the accounts in `ALLOWED_EMAILS` until `OPEN_ACCESS` is switched on.
+
+- **Fail closed.** With an empty `ALLOWED_EMAILS` and `OPEN_ACCESS` off, every account is refused (before, an empty
+  list let in every account of the shared login).
+- **Three tiers.** *Owner*: an account in `ALLOWED_EMAILS`, no quota, as before. *Free*: any other signed-in account,
+  only when `OPEN_ACCESS=true`: 5 AI calls a month in all, no live voice examiner. *Paid*: nobody yet (`isPaid()`
+  returns false until checkout exists); its monthly caps are ready: 30 writing corrections, 15 oral analyses,
+  10 notebook photos, 150 tutor messages, 60 exercise batches, 20 minutes of live voice, 1,000 translations.
+  The numbers are one table, `CAPS`, at the top of `api/_quota.js`.
+- **The counter** is the table `tef_ai_usage` (one row per learner, month and kind, with token sums), written only by
+  two database functions (`supabase/migrations/002_tef_ai_usage.sql`). The API calls them with the learner's own
+  session, so the server holds no key that can write to the shared database. The check and the count are one step:
+  two requests sent together cannot both take the last call. A request is counted after its size checks and before
+  the first paid call; a call that then fails at the AI provider stays counted. If the counter cannot be reached,
+  a free or paid account is refused (503) and the owner is not affected.
+- **Answers.** `402 payment_required` when the free allowance is used up, `429 quota_reached` at a paid cap; both
+  carry `code` and `kind`. The app shows one card for each (« Essai gratuit de l’IA terminé », « Limite du mois
+  atteinte »), stops its automatic question top-ups until the next month, and keeps the question queue to 10 batches
+  for a free account (40 otherwise). Word translation falls back to the app's own list without a card.
+- **Live voice.** The examiner's rules are written on the server. The app sends the scenario id and the task brief;
+  the brief is cleaned, clipped to 3,000 characters and handed to the model as quoted material that cannot change the
+  rules. A session counts 10 minutes when its token is issued, and the app ends it after 10 minutes. The server cannot
+  cut a session that a modified client keeps open: OpenAI's own session limit is then the only stop.
+- **Switching it on**, in this order: run `supabase/migrations/002_tef_ai_usage.sql` in the Supabase SQL editor, then
+  set `OPEN_ACCESS=true` in Vercel and redeploy. To close again: remove `OPEN_ACCESS`.
+- Tests: `tests/quota.test.cjs` (a fake counter; no paid call).
+
 ## Running locally
 
 Serve this folder over HTTP, e.g. `python -m http.server 8000`, then open `http://localhost:8000`.
@@ -193,7 +223,7 @@ npm run qa          # content, static and phone-size UI checks
 ## Turning on the AI (Vercel)
 
 1. Import this repo in Vercel (no framework, no build). The `api/` folder becomes serverless functions.
-2. Environment variables (see `.env.example`): `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `APP_ORIGIN=https://amidavid.github.io`. Add `OPENAI_API_KEY` only if you want the live voice examiner.
+2. Environment variables (see `.env.example`): `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `APP_ORIGIN=https://amidavid.github.io`, and `ALLOWED_EMAILS` (your own address: with an empty list the AI refuses everyone). Add `OPENAI_API_KEY` only if you want the live voice examiner.
 3. Run `supabase/migrations/001_init.sql` in the Supabase SQL editor; in Supabase Auth → URL configuration, add both `https://amidavid.github.io/tef-irn-trainer/` and your Vercel URL as redirect URLs.
 4. The GitHub Pages app uses `https://tef-irn-trainer.vercel.app` automatically (it can be changed in Tuteur → « Serveur IA de l’app »). Sign in with ☁️ Sync and features marked **IA** work.
 

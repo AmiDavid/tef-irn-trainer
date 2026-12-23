@@ -227,7 +227,7 @@ function grammar(){
   }).join('')).join('');
   $$('.topic-link',root).forEach(it=>it.onclick=()=>window.TEF_TOPIC?.open(it.dataset.g));
   $('#mixGo')&&($('#mixGo').onclick=()=>window.TEF_TOPIC.mix());
-  $('#mixBulk')&&($('#mixBulk').onclick=()=>{if(!window.TEF_CONNECTED?.ready)return window.TEF_APP.toast('Connecte-toi (☁️ Sync) pour les questions IA.');if(!window.TEF_TOPIC.queueAI('mix',5))window.TEF_APP.toast('Déjà 400 questions en attente : laisse-les finir.')});
+  $('#mixBulk')&&($('#mixBulk').onclick=()=>{if(!window.TEF_CONNECTED?.ready)return window.TEF_APP.toast('Connecte-toi (☁️ Sync) pour les questions IA.');if(!window.TEF_TOPIC.queueAI('mix',5))window.TEF_APP.toast('Déjà beaucoup de questions en attente : laisse-les finir.')});
   const go=()=>{const v=$('#conjInput').value.trim();if(v)$('#conjOut').innerHTML=conjTables(v)};
   $('#conjGo').onclick=go;$('#conjInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
 }

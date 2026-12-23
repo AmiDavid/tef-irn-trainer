@@ -17,8 +17,24 @@ function setState(s){localStorage.setItem(STATE_KEY,JSON.stringify(s))}
 function headers(){return C.session?.access_token?{Authorization:'Bearer '+C.session.access_token}:{}}
 C.headers=headers;C.base=base;C.url=url;C.guest=GUEST;
 C.setBase=v=>{v=String(v||'').trim().replace(/\/+$/,'');if(v&&!/^https:\/\//.test(v)){toast('L’adresse doit commencer par https://');return}try{v?localStorage.setItem(BASE_KEY,v):localStorage.removeItem(BASE_KEY)}catch{}toast(v?'Serveur enregistré — reconnexion…':'Serveur retiré');setTimeout(()=>location.reload(),700)};
-async function post(path,body){const r=await fetch(url(path),{method:'POST',headers:{'Content-Type':'application/json',...headers()},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed');return j}
+/* A refused call keeps its status and, for the monthly AI allowance (build 50), its code: payment_required (402, the free
+   allowance is used up) or quota_reached (429, a monthly cap). Calls the learner started show the card; background ones
+   (new questions, word translation) pass quiet and decide themselves. */
+async function post(path,body,quiet){const r=await fetch(url(path),{method:'POST',headers:{'Content-Type':'application/json',...headers()},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=Object.assign(new Error(j.error||'Request failed'),{status:r.status,code:j.code||'',kind:j.kind||''});if(isQuota(e)){markQuota();if(!quiet)quotaCard(e)}throw e}return j}
 C.post=post;
+const isQuota=e=>e?.code==='payment_required'||e?.code==='quota_reached';
+const QK='tef-ai-quota',month=()=>new Date().toISOString().slice(0,7);
+function markQuota(){try{if(C.session?.user?.id)localStorage.setItem(QK,C.session.user.id+':'+month())}catch{}}
+C.isQuota=isQuota;
+/* True once the server has refused this account for this month: the app then stops asking by itself. */
+C.overQuota=()=>{try{const id=C.session?.user?.id;return !!id&&localStorage.getItem(QK)===id+':'+month()}catch{return false}};
+function quotaCard(e){
+  if(document.querySelector('#connModal'))return;
+  const free=e.code==='payment_required';
+  const x=overlay(free?'Essai gratuit de l’IA terminé':'Limite du mois atteinte','<p id="quotaMsg"></p><p class="muted">'+(free?'Les leçons, les fiches, les exercices de la banque et les examens blancs restent ouverts, sans limite. Les fonctions marquées IA reviennent le 1ᵉʳ du mois prochain.':'Tout le reste de l’app reste ouvert. Le compteur repart à zéro le 1ᵉʳ du mois prochain.')+'</p><div class="button-row"><button class="btn" id="quotaOk">Compris</button></div>');
+  x.classList.add('quota-card');x.querySelector('#quotaMsg').textContent=e.message||'';x.querySelector('#quotaOk').onclick=()=>x.remove();
+}
+C.quotaCard=quotaCard;
 
 function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=bad;document.head.appendChild(s)})}
 function addSyncButton(){
@@ -57,7 +73,7 @@ let syncTimer;
 window.addEventListener('tef:state',()=>{clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncState(false),1200)});
 
 C.analyzeWriting=async({text,task,constraints,errors})=>post('/api/analyze-writing',{text,task,constraints,errors});
-C.generateExercises=async(payload)=>post('/api/generate-exercises',payload);
+C.generateExercises=async(payload)=>post('/api/generate-exercises',payload,true);
 async function fileDataURL(file,max=2000){
   const raw=await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=bad;r.readAsDataURL(file)});
   const img=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=raw});
@@ -74,17 +90,18 @@ function assessmentHTML(a){
 }
 C.assessmentHTML=assessmentHTML;
 
-async function startVoice({prompt,mode='exam',onDone}){
+async function startVoice({prompt,mode='exam',onDone,scenario}){
   if(!C.session)throw new Error('Connecte ton compte d’abord.');
   if(C.config&&C.config.voice===false)throw new Error('Voix IA non configurée sur le serveur (clé OpenAI Realtime requise).');
   if(C.voice)throw new Error('Une session orale est déjà ouverte.');
+  /* The token first (build 50): a refused account must not be asked for its microphone. */
+  const token=await post('/api/realtime-token',{mode,prompt,scenario:scenario||''});
+  const key=token.value||token.client_secret?.value||token.client_secret||token.secret;
+  if(!key)throw new Error('Token vocal invalide.');
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const chunks=[];let recorder;
   try{recorder=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:64000})}catch{recorder=new MediaRecorder(stream)}
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.start(1000);
-  const token=await post('/api/realtime-token',{mode,prompt});
-  const key=token.value||token.client_secret?.value||token.client_secret||token.secret;
-  if(!key)throw new Error('Token vocal invalide.');
   const pc=new RTCPeerConnection(), audio=document.createElement('audio');audio.autoplay=true;pc.ontrack=e=>audio.srcObject=e.streams[0];
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));
   const dc=pc.createDataChannel('oai-events');
@@ -101,7 +118,10 @@ async function startVoice({prompt,mode='exam',onDone}){
   const sdp=await fetch('https://api.openai.com/v1/realtime/calls',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/sdp'},body:offer.sdp});
   if(!sdp.ok)throw new Error(await sdp.text());await pc.setRemoteDescription({type:'answer',sdp:await sdp.text()});
   C.voice={pc,dc,stream,recorder,panel};
+  /* A session ends by itself after the server's limit (10 minutes), then goes to the analysis like a normal end. */
+  let ended=false;const maxMs=Math.max(1,Number(token.max_minutes)||10)*60000,cut=setTimeout(()=>{if(!ended){toast('Fin de la session vocale : durée maximale atteinte.');stop()}},maxMs);
   const stop=async()=>{
+    if(ended)return;ended=true;clearTimeout(cut);
     panel.querySelector('#voiceStop').disabled=true;stat.textContent='Analyse de ta performance…';
     try{if(dc.readyState==='open')dc.send(JSON.stringify({type:'session.close'}))}catch{}
     await new Promise(ok=>{recorder.onstop=ok;recorder.stop()});

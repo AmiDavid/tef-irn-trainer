@@ -123,7 +123,7 @@ function renderLesson(id){
   $$('[data-ctrl]',root).forEach(b=>b.onclick=()=>daily()?.control(id,daily()?.isTodayTopic(id)));
   $('#genBtn')&&($('#genBtn').onclick=()=>unlimited(id));
   $('#aiBtn').onclick=e=>generateAI(id,e.currentTarget);
-  $('#aiBulk').onclick=()=>{if(!aiReady())return app().toast('Connecte-toi (☁️ Sync) pour les questions IA.');if(!queueAI(id,5))app().toast('Déjà 400 questions en attente : laisse-les finir.')};
+  $('#aiBulk').onclick=()=>{if(!aiReady())return app().toast('Connecte-toi (☁️ Sync) pour les questions IA.');if(!queueAI(id,5))app().toast('Déjà beaucoup de questions en attente : laisse-les finir.')};
   topUp(id);
   $('#readDone')&&($('#readDone').onclick=()=>{daily()?.mark('read');go('#c/'+id)});
   const exs=examplesOf(id);
@@ -504,25 +504,32 @@ const unseenMix=()=>studied().flatMap(id=>unseenAI(id).filter(o=>o.x.also?.lengt
 const stockText=id=>{const u=unseenAI(id).length,t=practiceItems(id).filter(x=>x.ai).length;return `✨ ${u} question${u>1?'s':''} IA pas encore faite${u>1?'s':''} · ${t} gardée${t>1?'s':''} sur ce sujet`};
 addEventListener('tef:aibank',()=>{const el=document.querySelector('.ai-stock[data-tid]');if(el&&card(el.dataset.tid)){el.textContent=stockText(el.dataset.tid);if(aiReady()||practiceItems(el.dataset.tid).some(x=>x.ai))el.hidden=false}});
 /* The background queue: jobs {k: subject id or 'mix', u: 1 when the learner asked for it}. Automatic top-ups run silently; the
-   learner's own requests show a pill with progress and ×. The queue survives closing the app (localStorage), max 40 batches.
-   An account the server refuses (not on the AI list) stops the automatic requests on this device. */
-const JOBS=[],JK='tef-ai-jobs-v2',DK='tef-ai-denied',JMAX=40;let jobRun=null,jobDone=0,jobFail=0;
+   learner's own requests show a pill with progress and ×. The queue survives closing the app (localStorage), max 40 batches
+   (10 for an account on the free AI allowance, build 50).
+   An account the server refuses (not on the AI list, or its monthly allowance used up) stops the automatic requests on
+   this device; for the allowance, until the next month. */
+const JOBS=[],JK='tef-ai-jobs-v2',DK='tef-ai-denied',TK='tef-ai-tier',JMAX=40,JMAX_FREE=10;let jobRun=null,jobDone=0,jobFail=0;
+const jmax=()=>{try{return localStorage.getItem(TK)===who()+':free'?JMAX_FREE:JMAX}catch{return JMAX}};
+const noteTier=r=>{try{if(r?.tier&&who())localStorage.setItem(TK,who()+':'+r.tier)}catch{}};
+const overQuota=()=>!!window.TEF_CONNECTED?.overQuota?.();
+const isQuota=e=>!!window.TEF_CONNECTED?.isQuota?.(e);
 const who=()=>window.TEF_CONNECTED?.session?.user?.id||'';
 const denied=()=>{try{return !!who()&&localStorage.getItem(DK)===who()}catch{return false}};
-const aiAuto=()=>aiReady()&&!denied();
+const aiAuto=()=>aiReady()&&!denied()&&!overQuota();
 const saveJobs=()=>{try{JOBS.length?localStorage.setItem(JK,JSON.stringify(JOBS)):localStorage.removeItem(JK)}catch{}};
 function queueAI(kind,n=1,user=true){
   if(!aiReady()||(kind!=='mix'&&!card(kind)))return 0;
-  const k=Math.max(0,Math.min(n,JMAX-JOBS.length));
+  const k=Math.max(0,Math.min(n,jmax()-JOBS.length));
   for(let j=0;j<k;j++)JOBS.push({k:kind,u:user?1:0});
   saveJobs();pill();if(k&&!jobRun)jobRun=runJobs();return k;
 }
 async function runJobs(){
   while(JOBS.length&&aiReady()){
     const kind=JOBS[0].k;
-    try{const r=kind==='mix'?await fetchMix():await fetchAI(kind);jobDone+=(await storeBatch(r,kind==='mix'?null:kind)).length;jobFail=0;try{localStorage.removeItem(DK)}catch{}}
+    try{const r=kind==='mix'?await fetchMix():await fetchAI(kind);noteTier(r);if(JOBS.length>jmax())JOBS.splice(jmax());jobDone+=(await storeBatch(r,kind==='mix'?null:kind)).length;jobFail=0;try{localStorage.removeItem(DK)}catch{}}
     catch(e){const m=e?.message||'';console.warn('AI batch',m);jobFail++;
-      if(/autoris/i.test(m)){try{localStorage.setItem(DK,who())}catch{};const asked=JOBS.some(j=>j.u);JOBS.splice(1);jobDone=0;if(asked)app().toast(m)}
+      if(isQuota(e)){const asked=JOBS.some(j=>j.u);JOBS.splice(1);jobFail=0;if(asked)window.TEF_CONNECTED.quotaCard(e)}
+      else if(/autoris/i.test(m)){try{localStorage.setItem(DK,who())}catch{};const asked=JOBS.some(j=>j.u);JOBS.splice(1);jobDone=0;if(asked)app().toast(m)}
       else if(jobFail>=3||/connect|401|session/i.test(m)){JOBS.splice(1);jobFail=0}}
     JOBS.shift();saveJobs();pill();
   }
@@ -562,7 +569,7 @@ async function generateAI(id,btn){
     session({key:'ai-'+id,title:`Nouvelles questions (IA) · ${g.title}`,topicId:null,ai:true,items:got.slice(0,10),back:P?.back||{label:g.title,fn:()=>go('#g/'+id)},
       more:{label:'✨ 10 autres questions (IA)',fn:(b)=>generateAI(id,b)},extraMore:moreFor(id)},false);
     topUp(id);
-  }catch(e){app().toast(e.message||'Génération impossible.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||btn.textContent}}
+  }catch(e){if(isQuota(e))window.TEF_CONNECTED.quotaCard(e);else app().toast(e.message||'Génération impossible.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||btn.textContent}}
 }
 function unlimited(id){
   const n=15,items=window.TEF_GEN?.make(id,n)||[];if(!items.length)return;
@@ -622,7 +629,7 @@ async function generateMix(btn){
       back:{label:'Grammaire',fn:()=>app().show('grammar')},more:{label:'✨ 10 autres questions (IA)',fn:(b)=>generateMix(b)},
       extraMore:{label:'🎲 Mélange : 25 questions',fn:()=>mix()}},false);
     topUpMix();
-  }catch(e){app().toast(e.message||'Génération impossible.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||btn.textContent}}
+  }catch(e){if(isQuota(e))window.TEF_CONNECTED.quotaCard(e);else app().toast(e.message||'Génération impossible.');if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||btn.textContent}}
 }
 /* Secondary « new questions » button shown on end screens. */
 const moreFor=id=>aiReady()?{label:'✨ 10 nouvelles questions (IA)',fn:(b)=>generateAI(id,b)}:window.TEF_GEN?.has(id)?{label:'♾️ Exercices automatiques',fn:()=>unlimited(id)}:null;

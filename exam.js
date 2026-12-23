@@ -259,7 +259,7 @@ function runSpeaking(k){
   $('#rSolo').onclick=()=>{begin();R.stopRec=recognize($('#rLive'))};
   $('#rVoice')&&($('#rVoice').onclick=async()=>{
     begin();
-    try{await window.TEF_CONNECTED.startVoice({prompt:app().examinerBriefFor?app().examinerBriefFor(t):t.prompt,mode:'exam',onDone:res=>{p.ai[k]=res?.assessment||null;if(res?.transcript)p.transcripts[k]=res.transcript}})}catch(e){app().toast(e.message)}
+    try{await window.TEF_CONNECTED.startVoice({prompt:app().examinerBriefFor?app().examinerBriefFor(t):t.prompt,scenario:t.id,mode:'exam',onDone:res=>{p.ai[k]=res?.assessment||null;if(res?.transcript)p.transcripts[k]=res.transcript}})}catch(e){app().toast(e.message)}
   });
   $('#rNext').onclick=go;
 }
