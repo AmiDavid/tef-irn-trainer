@@ -207,6 +207,18 @@ Two small study aids for the written part.
 - **Clavier AZERTY**: under the writing box of the expression écrite practice (`writeTask` in `app.js`) and of the examen blanc (`exam.js`), a folded « Clavier AZERTY » opens a drawing of a French PC keyboard. It is our own drawing in HTML and CSS (`azertyHTML` in `app.js`, styles in `styles.css`), with no image. The keys that type an accent are gold: é (2), è (7), ç (9), à (0), ù, and ^ / ¨ before a vowel. Folded, it adds one 44 px line under the box.
 - **Verb line**: under the table « Autres verbes fréquents » of the lesson on irregular present-tense verbs (g11, `content/grammar-plus-2.js`), one line says how to get *tu* and *il* from *je*: tu = je, il = je with -t in place of -s. It holds for 11 of the 14 rows; the line names the ones that break it (il met; ouvrir like parler), and the table already shows il connaît. A table can now carry a `note`, drawn under it by `tableHTML` in `topic.js`. The note is not a notebook line, so no learner's copied page is marked as changed; its English version is part of the table's English text in `content/english/en-1.js`.
 
+## 🎯 Jour J (build 53)
+
+Once the exam date is set (the same `S.examDate` as the plan view and the first run), the last 14 days change shape. The countdown line on the home screen opens a sheet that explains the routine, lists the mock days and lets the learner set, change or clear the date.
+
+- **Taper, 14 to 2 days before**: 10 questions a day (the learner's own size comes back afterwards), « Révision » first, and an examen blanc 13, 10, 7 and 4 days before. A missed mock moves to the next day, never into the last 3 days. The step offers the mini-examen when the last full mock is under 3 days old.
+- **Last 7 days**: no new subject. A subject already started can be finished; otherwise the day is « Révision des points faibles », the mock when due, and the flashcards. Such a day keeps the streak.
+- **The eve**: a 15-minute warm-up (flashcards, 10 review questions), nothing new. **The day**: one calm card, no tasks.
+- **After the date**: the countdown goes back to « Objectif : B2 au TEF IRN » and a banner asks for a new date or clears it. **No date**: nothing changes, apart from one prompt that « Plus tard » removes for good.
+- **Progress is never lost**: the eve and the day do not touch the lesson record, and when the date moves, the unfinished or next subject is back the same day. Saved states without `S.jourJ` or `course.light` load as before.
+- The advice is the app's own and says so; nothing is presented as coming from the exam's organisers. No paywall: `TEF_JOURJ.startMock` is the one place the routine starts a mock, where a gate can go later.
+- Code: `jourj.js` (`plan` and `label` are pure and load from Node), the card in `daily.js`, tests in `tests/jourj.test.cjs`, a browser check in `qa/ui-qa.txt`.
+
 ## Running locally
 
 Serve this folder over HTTP, e.g. `python -m http.server 8000`, then open `http://localhost:8000`.
