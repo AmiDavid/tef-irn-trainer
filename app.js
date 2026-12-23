@@ -114,7 +114,7 @@ function firstRun(){
 }
 /* A tab left open keeps running the build it was opened with. When the site has a newer build, say so and offer a reload
    (checked when the app comes back to the screen, and every 30 minutes). */
-const BUILD=51;
+const BUILD=52;
 function watchUpdates(){
   let shown=false;
   const check=async()=>{
@@ -134,5 +134,5 @@ function showUpdate(n){
   d.querySelector('#updateReload').onclick=()=>location.reload();
   d.querySelector('#updateLater').onclick=()=>d.remove();
 }
-window.TEF_APP={D,S,save,show,toast,modal,close,say,addMin,today,known,timer,errors,vocab,mergeAIErrors,writeTask,speakTask,esc,practice,examinerBriefFor:examinerBrief};
+window.TEF_APP={BUILD,D,S,save,show,toast,modal,close,say,addMin,today,known,timer,errors,vocab,mergeAIErrors,writeTask,speakTask,esc,practice,examinerBriefFor:examinerBrief};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
