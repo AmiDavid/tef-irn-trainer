@@ -146,5 +146,5 @@ function showUpdate(n){
   d.querySelector('#updateReload').onclick=()=>location.reload();
   d.querySelector('#updateLater').onclick=()=>d.remove();
 }
-window.TEF_APP={D,S,save,show,toast,modal,close,say,addMin,today,known,timer,errors,vocab,mergeAIErrors,writeTask,speakTask,esc,practice,examinerBriefFor:examinerBrief};
+window.TEF_APP={BUILD,D,S,save,show,toast,modal,close,say,addMin,today,known,timer,errors,vocab,mergeAIErrors,writeTask,speakTask,esc,practice,examinerBriefFor:examinerBrief};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();

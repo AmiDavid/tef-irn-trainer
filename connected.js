@@ -29,14 +29,16 @@ function overlay(title,html){
   const x=document.createElement('div');x.className='modal open';x.id='connModal';x.innerHTML='<div class="modal-box"><div class="modal-head"><h2>'+title+'</h2><button class="close" id="connClose">×</button></div>'+html+'</div>';
   document.body.appendChild(x);x.querySelector('#connClose').onclick=()=>x.remove();x.onclick=e=>{if(e.target===x)x.remove()};return x
 }
+/* « Contact » in the account panel: shown once support.js holds an address. */
+function contactLine(){const h=window.TEF_SUPPORT?.contactHref('Pasko')||'';return h?'<p class="muted" style="margin-top:12px"><a id="accountContact" href="'+h+'">Contact</a></p>':''}
 async function openAccount(){
   if(!C.config?.supabaseUrl)return overlay('Connexion','<p>La synchronisation sera disponible sur le déploiement Vercel + Supabase.</p>');
   if(C.session){
-    const x=overlay('Compte & synchronisation',`<p>Connecté : <strong>${C.session.user?.email||''}</strong></p><div class="button-row"><button class="btn" id="syncNow">Synchroniser</button><button class="btn ghost" id="logout">Se déconnecter</button></div><p class="muted">Tes progrès restent aussi copiés localement sur cet appareil.</p>`);
+    const x=overlay('Compte & synchronisation',`<p>Connecté : <strong>${C.session.user?.email||''}</strong></p><div class="button-row"><button class="btn" id="syncNow">Synchroniser</button><button class="btn ghost" id="logout">Se déconnecter</button></div><p class="muted">Tes progrès restent aussi copiés localement sur cet appareil.</p>${contactLine()}`);
     x.querySelector('#syncNow').onclick=()=>syncState(true);
     x.querySelector('#logout').onclick=async()=>{await C.supabase.auth.signOut({scope:'local'});location.reload()};
   }else{
-    const x=overlay('Synchroniser mes progrès','<p>Entre ton email. Supabase t’enverra un lien de connexion sécurisé.</p><div class="field"><label>Email</label><input id="syncEmail" type="email" placeholder="toi@example.com"></div><button class="btn" id="sendMagic" style="margin-top:12px">Envoyer le lien</button><div id="syncMsg" class="muted" style="margin-top:10px"></div>');
+    const x=overlay('Synchroniser mes progrès','<p>Entre ton email. Supabase t’enverra un lien de connexion sécurisé.</p><div class="field"><label>Email</label><input id="syncEmail" type="email" placeholder="toi@example.com"></div><button class="btn" id="sendMagic" style="margin-top:12px">Envoyer le lien</button><div id="syncMsg" class="muted" style="margin-top:10px"></div>'+contactLine());
     x.querySelector('#sendMagic').onclick=async()=>{const email=x.querySelector('#syncEmail').value.trim();if(!email)return;const {error}=await C.supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});x.querySelector('#syncMsg').textContent=error?error.message:'Lien envoyé. Ouvre-le sur cet appareil.'}
   }
 }

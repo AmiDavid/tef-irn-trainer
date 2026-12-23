@@ -3,6 +3,7 @@ name: Validate app
 on:
   push:
     branches: ["main"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -20,7 +21,7 @@ jobs:
         run: |
           node --check app.js
           node --check connected.js
-          for f in study.js exam.js bank.js conjugate.js content/*.js; do node --check "$f"; done
+          for f in study.js exam.js bank.js conjugate.js support.js sw.js content/*.js; do node --check "$f"; done
           for f in api/*.js; do node --check "$f"; done
       - name: Check required files
         run: |

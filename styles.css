@@ -613,6 +613,12 @@ td.mais-col{font-style:italic}
 .dictee-typed{margin:0 0 10px;overflow-wrap:anywhere}
 .dictee .dots{margin-bottom:8px}
 .dictee-card{margin-top:14px}
+/* Build 55: the optional note on an error report, and the footer links. */
+.flag-note{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.flag-note input{flex:1 1 180px;min-width:0;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#111d3d;color:var(--text)}
+.flag-note .btn{min-height:44px}
+.app-footer{font-size:12.5px;margin:10px 0 0;display:flex;gap:18px;flex-wrap:wrap}
+.app-footer a,#accountContact{color:var(--seine);font-weight:700;text-decoration:none;display:inline-block;padding:10px 0}
 
 /* ===== Carte de mes erreurs (build 53): the fiche lines missed most, over every subject ===== */
 .errmap{margin-bottom:14px}
