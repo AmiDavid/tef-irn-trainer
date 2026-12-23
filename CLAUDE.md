@@ -14,7 +14,9 @@ This repo is public. Never commit keys, tokens, project references, email addres
   - `study.js`: flashcards, vocabulary, grammar pages. `exam.js`: examen blanc and mini-exams.
   - `topic.js`: lesson pages, notebook, answer checking, `ruleMatch`, `lessonLines()`. `daily.js`: leçon du jour, parcours, review picks.
   - `generators.js`: automatic drills. `conjugate.js`: conjugation engine. `bank.js`, `errcount.js`: practice bank and error counts.
+  - `errmap.js`: Carte de mes erreurs (ranking of the most-missed fiche lines, pure and usable from Node; the card in « Mes erreurs »).
   - `dictee.js`: Dictée flash (sentence picker, word diff, the drill); its record is `S.dictee`, never `S.items`.
+  - `support.js`: the contact address and the error reports (`tef_flags`). `bienvenue.html`, `welcome.html`, `site/`: the landing pages, outside the offline cache.
   - `connected.js`: Supabase sign-in and sync, calls to `api/`. `aibank.js`: AI question bank (IndexedDB + Supabase).
   - `translate.js`: word translation pane. `sw.js`: service worker (offline cache). `styles.css`, `manifest.webmanifest`, icons.
 - `content/`: reading, listening, vocab, grammar cards, prompts; `grammar-plus-*` (lessons) and `grammar-more-*` (bank);
@@ -67,7 +69,7 @@ This repo is public. Never commit keys, tokens, project references, email addres
 
 ## 7. Shared database and login
 - The Supabase project and its login are shared with two other apps.
-- Touch only this app's tables: `learner_state`, `study_events`, `tef_ai_questions`. Keep row level security (own rows only).
+- Touch only this app's tables: `learner_state`, `study_events`, `tef_ai_questions`, `tef_flags`. Keep row level security (own rows only).
 - Never reset, repair or squash migrations; add a new numbered file in `supabase/migrations/` and let the owner run it.
 - Never change project-wide Auth settings (providers, redirect URLs, email templates, rate limits).
 - Sign out with `signOut({scope:'local'})`: the default global scope signs the user out of the other apps too.

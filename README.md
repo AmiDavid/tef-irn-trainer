@@ -181,6 +181,15 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Since build 55 also the two landing pages (`bienvenue.html`, `welcome.html`), the subject of the contact link in `support.js` and `connected.js`, and the picture `site/pasko-accueil.png`. Code comments and workflow names still say TEF B2 Coach and are not shown.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
+## 🧭 Carte de mes erreurs (build 53)
+
+« Mes erreurs » opens with a card that ranks the 10 fiche lines the learner misses most, over every subject: the subject and its fiche section, the line, the miss rate, the misses out of the answers counted, and « Réviser ».
+
+- **What counts.** Each answered question is linked to its fiche line by `ruleMatch` (`topic.js`), as on the contrôle end screen; usage lines and questions with no matching line stay out. A line shows from 3 answers, one of them wrong.
+- **The log.** The course log (`S.course.qlog`) kept only the last result of each question. Since build 53 each entry also counts its answers (`a`) and its misses (`m`). An entry saved before has neither and counts as one answer, so an old saved state loads unchanged and the rates get truer with every answer. Nothing changes in the database.
+- **Réviser** starts up to 10 questions on that line only: those last answered wrong, then the ones never seen, then the others. When the bank has fewer than 10 and the learner is signed in, new AI questions aimed at that line are asked for (`aiForLine`); they pass the same second check as every AI question, and only those that match the line join the series. Without a sign-in it makes no network call.
+- Code: `errmap.js` (`rank`, `pick`, `counts`, `bump` are pure and also load from Node, for later screens), tests in `tests/errmap.test.cjs`, a browser check in `qa/ui-qa.txt`.
+
 ## ✍️ Dictée flash (build 51)
 
 Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once by the browser's French voice (one replay is allowed, and counted), the learner types it, and a word-level diff marks each wrong, missing and extra word, with the right sentence below. A series is 5 sentences and takes 2 to 5 minutes. It works offline and makes no AI or network call.
