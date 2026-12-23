@@ -55,14 +55,14 @@ assert.equal(manifest.display,"standalone");
 assert.ok(manifest.icons.some(x=>x.sizes==="192x192"&&x.type==="image/png"),"192 PNG icon missing");
 assert.ok(manifest.icons.some(x=>x.sizes==="512x512"&&x.type==="image/png"),"512 PNG icon missing");
 
-/* Build 52: support file, error reports, landing pages. */
+/* Build 55: support file, error reports, landing pages. */
 {const support=read("support.js"), topic=read("topic.js"), lib=read("api/_lib.js"), ci=read(".github/workflows/ci.yml");
 const contact=(support.match(/const CONTACT='([^']*)'/)||[])[1];
 assert.ok(contact!==undefined,"support.js must hold the one CONTACT constant");
 assert.ok(!/gmail|hotmail|outlook|yahoo|icloud|proton/i.test(contact),"the contact address must be a support mailbox, never a personal one");
 assert.ok(html.includes('data-contact')&&connected.includes("contactLine()"),"Contact link missing from the footer or the account panel");
 assert.ok(topic.includes("TEF_SUPPORT")&&support.includes("from('tef_flags').insert"),"error reports must reach tef_flags through support.js");
-assert.ok(fs.existsSync("supabase/migrations/002_tef_flags.sql"),"tef_flags migration missing");
+assert.ok(fs.existsSync("supabase/migrations/003_tef_flags.sql"),"tef_flags migration missing");
 assert.ok(lib.includes("console.error(errLine("),"failed API calls must log route and status");
 assert.ok(/\n  pull_request:/.test(ci)&&/permissions:\n  contents: read/.test(ci),"CI must run on pull requests, read-only");
 assert.ok(sw.includes("never stored as the app's home"),"service worker must not store another page as index.html");

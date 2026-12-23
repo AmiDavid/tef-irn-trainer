@@ -758,7 +758,7 @@ function feedback(verdict,x,expected,diffHTML,others){
     if(conn&&conn.session&&conn.supabase&&!conn.guest){
       $('#exFlag').insertAdjacentHTML('afterend','<div class="flag-note" id="exFlagNote"><input id="exFlagText" type="text" maxlength="500" placeholder="Qu’est-ce qui ne va pas ? (facultatif)" aria-label="Précision sur l’erreur (facultatif)"><button type="button" class="btn small secondary" id="exFlagSend">Envoyer</button></div>');
       const r=SUP.row({sig:sig(it.x),tid:it.tid,type:it.x.type,ai:!!it.x.ai},app().BUILD,'');
-      flagFlush=()=>{flagFlush=null;const box=$('#exFlagNote');r.note=SUP.row({},0,$('#exFlagText')?.value).note;if(box)box.innerHTML='<span class="muted">Signalement envoyé. Merci.</span>';SUP.send(conn,r)};
+      flagFlush=()=>{flagFlush=null;const box=$('#exFlagNote');r.note=SUP.row({},0,$('#exFlagText')?.value).note;if(box)box.innerHTML='<span class="muted" role="status">Envoi…</span>';SUP.send(conn,r).then(o=>{const t=box&&box.querySelector('span');if(t)t.textContent=o.sent?'Signalement envoyé. Merci.':'Signalement gardé sur cet appareil : l’envoi n’a pas abouti.'})};
       $('#exFlagSend').onclick=()=>flagFlush&&flagFlush();
       $('#exFlagNote').scrollIntoView({block:'center'});
     }else{const h=SUP.contactHref('Erreur dans une question');if(h)$('#exFlag').insertAdjacentHTML('afterend','<a class="link-btn flag-btn" id="exFlagMail" href="'+h+'">Nous écrire à propos de cette question</a>')}

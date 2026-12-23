@@ -190,9 +190,9 @@ async function visible(page,selector){
     await answerCurrent(false,async()=>{await visible(page,"#exFlag");await page.locator("#exFlag").click()});
     assert.ok(await page.evaluate(k=>{const i=+k.split(":")[1];return TEF_TOPIC.isFlagged(TEF_TOPIC.practiceItems("g7")[i])&&!TEF_DAILY.pickFrom("g7",500).includes(i)},second[0]),"a reported question is never picked again");
     assert.equal(await page.evaluate(()=>Object.keys(TEF_APP.S.flags||{}).length),1,"the report is saved with the progress");
-    /* Build 52: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
+    /* Build 55: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
     assert.equal(await page.evaluate(()=>TEF_SUPPORT.contactHref("x")===""&&document.querySelector("[data-contact]").hidden),true,"no address set: the Contact link stays hidden");
-    await page.evaluate(()=>{window.__flags=[];Object.assign(TEF_CONNECTED,{session:{user:{id:"u-test"}},supabase:{from:t=>({insert:async r=>{window.__flags.push({t,r});return {error:null}}})}})});
+    await page.evaluate(()=>{const nil=new Proxy(function(){},{get:(_,k)=>k==="then"?f=>f({data:null,error:null}):nil,apply:()=>nil});window.__nil=nil;window.__flags=[];Object.assign(TEF_CONNECTED,{session:{user:{id:"u-test"}},supabase:{from:t=>t!=="tef_flags"?window.__nil:({insert:async r=>{window.__flags.push({t,r});return {error:null}}})}})});
     await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagText");
       const box=await page.locator("#exFlagText").boundingBox();assert.ok(box.height>=44,"the note field is a 44 px touch target");
       await page.locator("#exFlagText").fill("deux réponses possibles");await page.locator("#exFlagSend").click();
@@ -204,6 +204,10 @@ async function visible(page,selector){
     await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagText")});
     sent=await page.evaluate(()=>window.__flags);
     assert.equal(sent.length,2,"without a note, the report leaves with the next question, once");assert.equal(sent[1].r.note,"");
+    /* Refused by the database (the table is not there yet): the app does not claim the report was sent. */
+    await page.evaluate(()=>{TEF_CONNECTED.supabase={from:t=>t!=="tef_flags"?window.__nil:({insert:async()=>({error:{message:"refused"}})})}});
+    await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagSend");await page.locator("#exFlagSend").click();
+      const t=await page.locator("#exFlagNote").innerText();assert.ok(t.includes("gardé sur cet appareil")&&!t.includes("envoyé"),"a refused report is not shown as sent: "+t)});
     await page.evaluate(()=>{TEF_CONNECTED.session=null;TEF_CONNECTED.supabase=null});
     /* Unlimited automatic drills on a conjugation topic. */
     await page.evaluate(()=>{location.hash="#g/g12"});
@@ -932,7 +936,7 @@ async function visible(page,selector){
           await dp.locator("#dReplay").click();
           await dp.waitForFunction(()=>document.querySelector("#dReplay").hidden&&!document.querySelector("#dInput").disabled);
           assert.equal(await dp.evaluate(()=>window.__said.length),2,"one replay, and only one");
-          const words=text.replace(/[.!?]+$/,"").split(/\s+/);
+          const words=text.replace(/[\s.!?]+$/,"").split(/\s+/);
           await dp.locator("#dInput").fill(words.slice(0,2).concat(["zzz"],words.slice(3,-1)).join(" ")); // one wrong word, the last one missing
           await dp.locator("#dCheck").click();
           await visible(dp,"#dDiff");

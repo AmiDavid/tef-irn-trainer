@@ -1,8 +1,8 @@
-/* Support (build 52): the contact address and the error reports that reach the publisher.
+/* Support (build 55): the contact address and the error reports that reach the publisher.
    - CONTACT is the one place the support address lives. Empty = every « Contact » link stays hidden.
      It must be a support mailbox of the product, never a personal address (this repo is public).
    - A report on a question (« Signaler une erreur ») always stays in the learner's own saved state (S.flags, topic.js).
-     For a signed-in learner it is also inserted into the table tef_flags (supabase/migrations/002_tef_flags.sql):
+     For a signed-in learner it is also inserted into the table tef_flags (supabase/migrations/003_tef_flags.sql):
      insert-own only, learners cannot read the table. Signed out, guest or offline: nothing is sent and nothing breaks.
    Loads in the browser (window.TEF_SUPPORT) and in Node (tests/support.test.cjs). */
 (function(root){
