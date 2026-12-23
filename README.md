@@ -200,6 +200,13 @@ Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once b
 - **No French voice**: the drill says so plainly instead of staying silent.
 - Code: `dictee.js` (picker and diff also load from Node), tests in `tests/dictee.test.cjs` and `tests/errcount.test.cjs`, a browser check in `qa/ui-qa.txt`.
 
+## ⌨️ Clavier AZERTY and a verb line (build 52)
+
+Two small study aids for the written part.
+
+- **Clavier AZERTY**: under the writing box of the expression écrite practice (`writeTask` in `app.js`) and of the examen blanc (`exam.js`), a folded « Clavier AZERTY » opens a drawing of a French PC keyboard. It is our own drawing in HTML and CSS (`azertyHTML` in `app.js`, styles in `styles.css`), with no image. The keys that type an accent are gold: é (2), è (7), ç (9), à (0), ù, and ^ / ¨ before a vowel. Folded, it adds one 44 px line under the box.
+- **Verb line**: under the table « Autres verbes fréquents » of the lesson on irregular present-tense verbs (g11, `content/grammar-plus-2.js`), one line says how to get *tu* and *il* from *je*: tu = je, il = je with -t in place of -s. It holds for 11 of the 14 rows; the line names the ones that break it (il met; ouvrir like parler), and the table already shows il connaît. A table can now carry a `note`, drawn under it by `tableHTML` in `topic.js`. The note is not a notebook line, so no learner's copied page is marked as changed; its English version is part of the table's English text in `content/english/en-1.js`.
+
 ## Running locally
 
 Serve this folder over HTTP, e.g. `python -m http.server 8000`, then open `http://localhost:8000`.

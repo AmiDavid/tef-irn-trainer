@@ -24,9 +24,21 @@ function read(){window.TEF_EXAM.series('reading')}function say(t){if(!speechSynt
 function known(t){let o=[];if(/beaucoup\s+des/i.test(t))o.push('beaucoup de — quantité + de');if(/\bde\s+les\b/i.test(t))o.push('des — de + les');if(/\best\s+pas\b/i.test(t))o.push('n’est pas — négation écrite');if(/pour que vous prendre/i.test(t))o.push('pour que vous preniez — subjonctif');if(/course de cuisine/i.test(t))o.push('cours de cuisine');if(/magazines? du quartier/i.test(t))o.push('magasins / commerces');return o}function timer(sec,el){let n=sec;const p=()=>el.textContent=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;p();let x=setInterval(()=>{n--;p();if(n<=0)clearInterval(x)},1000);return()=>clearInterval(x)}const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pickPrompt(list,ref){ref=ref||'A';const byId=list.find(x=>x.id===ref);if(byId)return byId;const c=list.filter(x=>x.type===ref),fresh=c.filter(x=>!S.seenPrompts[x.id]),pool=fresh.length?fresh:c;return pool[Math.floor(Math.random()*pool.length)]}
 function recordProd(skill,a,task){if(!a?.estimated_cefr)return;S.prod.push({skill,level:String(a.estimated_cefr).trim(),t:Date.now(),task});S.prod=S.prod.slice(-60);save();today()}
+/* Clavier AZERTY (build 52): a French PC keyboard drawn in HTML, folded under the writing box. Our own drawing, no image.
+   A key is [main, shift, accent?]. The gold keys are the ones that type an accent. */
+const AZERTY_ROWS=[
+  [['²',''],['&','1'],['é','2',1],['"','3'],["'",'4'],['(','5'],['-','6'],['è','7',1],['_','8'],['ç','9',1],['à','0',1],[')','°'],['=','+']],
+  [...'AZERTYUIOP'].map(c=>[c,'']).concat([['^','¨',1],['$','£']]),
+  [...'QSDFGHJKLM'].map(c=>[c,'']).concat([['ù','%',1],['*','µ']]),
+  [['<','>'],...[...'WXCVBN'].map(c=>[c,'']),[',','?'],[';','.'],[':','/'],['!','§']]
+];
+function azertyHTML(){
+  const key=([m,s,a])=>`<span class="az-key${a?' az-acc':''}"><small>${s||'&nbsp;'}</small><b>${m==='<'?'&lt;':m==='&'?'&amp;':m}</b></span>`;
+  return `<details class="azerty"><summary>Clavier AZERTY</summary><div class="az-board" role="img" aria-label="Clavier AZERTY français : é sur la touche 2, è sur la touche 7, ç sur la touche 9, à sur la touche 0, ù à droite de M, accent circonflexe à droite de P.">${AZERTY_ROWS.map((r,i)=>`<div class="az-row az-r${i+1}">${r.map(key).join('')}</div>`).join('')}</div><ul class="az-legend"><li><b class="az-dot"></b>En doré : les touches des accents.</li><li>Rangée du haut : <b>é</b> (2), <b>è</b> (7), <b>ç</b> (9), <b>à</b> (0). Pour un chiffre : Maj + la touche.</li><li><b>ù</b> : à droite de M.</li><li><b>^</b> : à droite de P, puis la voyelle (ê, â, î, ô, û) ; avec Maj, <b>¨</b> (ë, ï).</li></ul></details>`;
+}
 function writeTask(ref){
   const p=pickPrompt(D.writingPrompts,ref);if(p.id){S.seenPrompts[p.id]=Date.now();save()}
-  modal(`Expression écrite — section ${p.type}`,`<div class="kicker">${p.minutes} min • ${p.minWords} mots minimum</div>${p.title?`<h3>${p.title}</h3>`:''}<p>${p.prompt}</p>${p.checklist?`<ul class="checklist">${p.checklist.map(c=>`<li>${c}</li>`).join('')}</ul>`:''}<div class="meta-row"><span class="timer" id="wt"></span><span id="wc">0 mot</span></div><textarea class="writing-area" id="wtext" spellcheck="false" autocomplete="off" autocapitalize="sentences"></textarea><button class="btn" id="wend">Terminer</button><div id="wfb"></div>`);
+  modal(`Expression écrite — section ${p.type}`,`<div class="kicker">${p.minutes} min • ${p.minWords} mots minimum</div>${p.title?`<h3>${p.title}</h3>`:''}<p>${p.prompt}</p>${p.checklist?`<ul class="checklist">${p.checklist.map(c=>`<li>${c}</li>`).join('')}</ul>`:''}<div class="meta-row"><span class="timer" id="wt"></span><span id="wc">0 mot</span></div><textarea class="writing-area" id="wtext" spellcheck="false" autocomplete="off" autocapitalize="sentences"></textarea>${azertyHTML()}<button class="btn" id="wend">Terminer</button><div id="wfb"></div>`);
   const stop=timer(p.minutes*60,$('#wt'));
   $('#wtext').oninput=()=>{const n=($('#wtext').value.match(/\S+/g)||[]).length;$('#wc').textContent=`${n} mot${n>1?'s':''}`;$('#wc').classList.toggle('ok',n>=p.minWords)};
   $('#wend').onclick=async()=>{
@@ -85,7 +97,7 @@ async function init(){cityBackdrop();
   msg((D.profile||{}).diagnosticDate?'Bonjour ! Ton diagnostic est déjà chargé. Demande-moi ton plan ou une révision de tes erreurs.':'Bonjour ! Demande-moi ton plan, une règle de grammaire ou une révision de tes erreurs.');
   show(/^g(topic|practice|copy)$/.test(S.view)?'today':(S.view||'today'));window.TEF_TOPIC?.init();window.TEF_DAILY?.init();
   if(FIRST_RUN)firstRun();
-  if('serviceWorker'in navigator&&!new URLSearchParams(location.search).has('native'))navigator.serviceWorker.register('./sw.js?v=48').catch(()=>{});
+  if('serviceWorker'in navigator&&!new URLSearchParams(location.search).has('native'))navigator.serviceWorker.register('./sw.js?v=55').catch(()=>{});
   const v=document.querySelector('#buildVersion');if(v)v.textContent='v2.6 • build '+BUILD;
   watchUpdates();
 }
@@ -114,7 +126,7 @@ function firstRun(){
 }
 /* A tab left open keeps running the build it was opened with. When the site has a newer build, say so and offer a reload
    (checked when the app comes back to the screen, and every 30 minutes). */
-const BUILD=53;
+const BUILD=55;
 function watchUpdates(){
   let shown=false;
   const check=async()=>{

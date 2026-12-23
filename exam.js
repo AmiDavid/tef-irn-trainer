@@ -238,7 +238,7 @@ function choosePrompt(list,type){
 function runWriting(k){
   const p=R.plan[R.step];p.tasks=p.tasks||[choosePrompt(D().writingPrompts,'A'),choosePrompt(D().writingPrompts,'B')];p.texts=p.texts||['',''];
   const t=p.tasks[k],sec=F().writing.sections[k],o=overlay();
-  o.innerHTML=`<div class="runner">${header(SKILL.writing,`Section ${sec.id} • ${sec.minutes} min • ${sec.minWords} mots minimum`)}<div class="runner-body"><h3>${esc(t.title||'')}</h3><p>${esc(t.prompt)}</p><div class="meta-row"><span id="rWc">0 mot</span></div><textarea class="writing-area exam-area" id="rText" spellcheck="false" autocomplete="off" autocapitalize="sentences"></textarea><div class="runner-nav"><span></span><button class="btn" id="rNext">${k===0?'Section B ›':'Terminer l’épreuve'}</button></div></div></div>`;
+  o.innerHTML=`<div class="runner">${header(SKILL.writing,`Section ${sec.id} • ${sec.minutes} min • ${sec.minWords} mots minimum`)}<div class="runner-body"><h3>${esc(t.title||'')}</h3><p>${esc(t.prompt)}</p><div class="meta-row"><span id="rWc">0 mot</span></div><textarea class="writing-area exam-area" id="rText" spellcheck="false" autocomplete="off" autocapitalize="sentences"></textarea>${azertyHTML()}<div class="runner-nav"><span></span><button class="btn" id="rNext">${k===0?'Section B ›':'Terminer l’épreuve'}</button></div></div></div>`;
   bindQuit();
   const ta=$('#rText');ta.value=p.texts[k];
   const wc=()=>{const n=(ta.value.match(/\S+/g)||[]).length;$('#rWc').textContent=`${n} mot${n>1?'s':''} / ${sec.minWords}`;$('#rWc').classList.toggle('ok',n>=sec.minWords)};

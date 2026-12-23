@@ -993,6 +993,27 @@ async function visible(page,selector){
         await ep.close();
       }
     }
+    }
+    {
+    {
+      // Build 52: the AZERTY drawing is folded under the writing box and fits a phone; the verb line sits under its table.
+      const kp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
+      const kerr=[];kp.on("pageerror",e=>kerr.push(e.message));
+      await kp.goto(base);
+      await kp.evaluate(()=>TEF_APP.writeTask());
+      await visible(kp,"#wtext");
+      assert.equal(await kp.locator(".azerty[open]").count(),0,"the keyboard starts folded");
+      assert.ok((await kp.locator(".azerty summary").boundingBox()).height>=44,"the fold is a 44 px touch target");
+      await kp.locator(".azerty summary").click();
+      await visible(kp,".az-board");
+      assert.equal(await kp.locator(".az-key").count(),48,"four rows of keys");
+      assert.equal(await kp.locator(".az-key.az-acc").count(),6,"é è ç à ^ ù are marked");
+      assert.ok(await kp.evaluate(()=>document.documentElement.scrollWidth<=390&&document.querySelector(".modal-box").scrollWidth<=document.querySelector(".modal-box").clientWidth),"no sideways scroll with the keyboard open");
+      await kp.evaluate(()=>{TEF_APP.close();TEF_TOPIC.open("g11")});
+      assert.ok(/tu = je/.test(await (await visible(kp,".table-note")).innerText()),"the verb line under Autres verbes fréquents");
+      assert.deepEqual(kerr,[],"page errors with the keyboard: "+kerr.join(" | "));
+      await kp.close();
+    }
     console.log("UI QA OK");
   } finally {
     await browser.close();

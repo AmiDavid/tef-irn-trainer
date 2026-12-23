@@ -26,7 +26,7 @@ g11:{
     ["dire","dis","dis","dit","disons","dites","disent"]
   ]},
   tables:[
-    {title:"Autres verbes fréquents", head:["Verbe", "je", "nous", "ils / elles"], rows:[
+    {title:"Autres verbes fréquents", head:["Verbe", "je", "nous", "ils / elles"], note:"Dans cette liste, tu = je, et il / elle = je avec -t à la place du -s : je vois, tu vois, il voit (mais il met ; ouvrir comme parler : j’ouvre, tu ouvres, il ouvre).", rows:[
       ["mettre (permettre, promettre)", "mets", "mettons", "mettent"],
       ["voir", "vois", "voyons", "voient"],
       ["croire", "crois", "croyons", "croient"],

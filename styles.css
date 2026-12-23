@@ -629,3 +629,25 @@ td.mais-col{font-style:italic}
 .em-side .btn{min-height:44px}
 .em-note{font-size:12.5px;margin:10px 0 0}
 .em-empty{margin:10px 0 0;padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+
+
+/* ===== Clavier AZERTY (build 52): a folded keyboard drawing under the writing box; gold keys type an accent ===== */
+.azerty{margin:10px 0 12px;border:1px solid var(--line);border-radius:12px;background:rgba(143,176,255,.06)}
+.azerty>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--seine);font-weight:700;font-size:14px;list-style:none}
+.azerty>summary::-webkit-details-marker{display:none}
+.azerty>summary::before{content:"▸"}
+.azerty[open]>summary::before{content:"▾"}
+.az-board{padding:2px 8px 4px;display:grid;gap:3px}
+.az-row{display:flex;gap:3px}
+.az-r2{padding-left:4%}.az-r3{padding-left:6%}.az-r4{padding-right:10%}
+.az-key{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:34px;border:1px solid var(--line);border-radius:6px;background:#111d3d;color:var(--text);line-height:1}
+.az-key small{font-size:8.5px;color:var(--muted);height:10px}
+.az-key b{font-size:12.5px;font-weight:700}
+.az-key.az-acc{background:rgba(243,198,109,.16);border-color:var(--brand);color:var(--brand)}
+.az-key.az-acc small{color:#d9c08c}
+.az-legend{margin:6px 12px 10px;padding-left:16px;font-size:13px;line-height:1.5;color:var(--muted)}
+.az-legend b{color:var(--text)}
+.az-legend li:first-child{list-style:none;margin-left:-16px}
+.az-dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(243,198,109,.16);border:1px solid var(--brand);margin-right:6px}
+.table-note{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+.notebook .table-note{font-size:14px;line-height:32px;color:var(--ink);font-style:italic}
