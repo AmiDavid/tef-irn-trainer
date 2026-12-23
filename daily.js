@@ -1,4 +1,4 @@
-/* TEF B2 Coach — « Leçon du jour »: one grammar topic per day, in learning order.
+/* Pasko — « Leçon du jour »: one grammar topic per day, in learning order.
    Steps: 1 read the lesson · 2 copy it into the notebook · 3 basic questions · 4 review of earlier topics (from day 2).
    An unfinished day carries over to the next day; review questions are picked by spacing (yesterday, ~3, ~7, ~14, ~28
    lessons ago) and by weakness, preferring questions answered wrong or never seen. « Encore 10 questions » adds more.

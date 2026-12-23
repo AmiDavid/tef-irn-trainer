@@ -178,7 +178,7 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 
 - The app calls itself Pasko. The product name is a working name: it has not been checked in trademark registers or domain lists, so keep it easy to change.
 - Descriptive mentions of the exam stay as they are (« TEF IRN B2 », « Mon tuteur TEF », « pas un score TEF officiel »), and the disclaimer above still applies: Pasko is not affiliated with the CCI Paris Île-de-France.
-- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Since build 55 also the two landing pages (`bienvenue.html`, `welcome.html`), the subject of the contact link in `support.js` and `connected.js`, and the picture `site/pasko-accueil.png`. Code comments and workflow names still say TEF B2 Coach and are not shown.
+- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Since build 56 also the two landing pages (`bienvenue.html`, `welcome.html`), the subject of the contact link in `support.js` and `connected.js`, and the picture `site/pasko-accueil.png`. Since build 56, file headers, workflow names, the APK file name and the docs say Pasko too.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
 ## 🧭 Carte de mes erreurs (build 53)
@@ -200,14 +200,14 @@ Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once b
 - **No French voice**: the drill says so plainly instead of staying silent.
 - Code: `dictee.js` (picker and diff also load from Node), tests in `tests/dictee.test.cjs` and `tests/errcount.test.cjs`, a browser check in `qa/ui-qa.txt`.
 
-## ⌨️ Clavier AZERTY and a verb line (build 52)
+## ⌨️ Clavier AZERTY and a verb line (build 56)
 
 Two small study aids for the written part.
 
 - **Clavier AZERTY**: under the writing box of the expression écrite practice (`writeTask` in `app.js`) and of the examen blanc (`exam.js`), a folded « Clavier AZERTY » opens a drawing of a French PC keyboard. It is our own drawing in HTML and CSS (`azertyHTML` in `app.js`, styles in `styles.css`), with no image. The keys that type an accent are gold: é (2), è (7), ç (9), à (0), ù, and ^ / ¨ before a vowel. Folded, it adds one 44 px line under the box.
 - **Verb line**: under the table « Autres verbes fréquents » of the lesson on irregular present-tense verbs (g11, `content/grammar-plus-2.js`), one line says how to get *tu* and *il* from *je*: tu = je, il = je with -t in place of -s. It holds for 11 of the 14 rows; the line names the ones that break it (il met; ouvrir like parler), and the table already shows il connaît. A table can now carry a `note`, drawn under it by `tableHTML` in `topic.js`. The note is not a notebook line, so no learner's copied page is marked as changed; its English version is part of the table's English text in `content/english/en-1.js`.
 
-## 🎯 Jour J (build 53)
+## 🎯 Jour J (build 56)
 
 Once the exam date is set (the same `S.examDate` as the plan view and the first run), the last 14 days change shape. The countdown line on the home screen opens a sheet that explains the routine, lists the mock days and lets the learner set, change or clear the date.
 
@@ -219,7 +219,7 @@ Once the exam date is set (the same `S.examDate` as the plan view and the first 
 - The advice is the app's own and says so; nothing is presented as coming from the exam's organisers. No paywall: `TEF_JOURJ.startMock` is the one place the routine starts a mock, where a gate can go later.
 - Code: `jourj.js` (`plan` and `label` are pure and load from Node), the card in `daily.js`, tests in `tests/jourj.test.cjs`, a browser check in `qa/ui-qa.txt`.
 
-## Landing page, contact and error reports (build 55)
+## Landing page, contact and error reports (build 56)
 
 - **Landing page**: `bienvenue.html` (French) and `welcome.html` (English twin, `hreflang` pairs), styled by `site/landing.css`. Static: no script, no outside font or request, light and dark by the device's setting. The app stays at its address; the button « Commencer gratuitement » opens `./`. The pages carry `noindex` and the price block is `hidden`: both wait for the owner's decision (remove the `robots` line to let search engines in). The phone picture is `site/pasko-accueil.png`, taken from the neutral first run at 390 px. The pages are not part of the offline cache.
 - **Service worker**: a navigation to a page other than the app's home is no longer stored as `./index.html`, so opening the landing page cannot replace the cached app.

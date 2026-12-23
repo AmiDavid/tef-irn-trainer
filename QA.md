@@ -1,4 +1,4 @@
-# TEF B2 Coach — Quality Assurance
+# Pasko — Quality Assurance
 
 ## Release gates
 

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "TEFB2Coach"
+rootProject.name = "Pasko"
 include(":app")

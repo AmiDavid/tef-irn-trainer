@@ -3,7 +3,7 @@
 This repo is public. Never commit keys, tokens, project references, email addresses or personal details.
 
 ## 1. What the app is for
-- TEF B2 Coach: a mobile-first PWA to prepare the TEF IRN at level B2 (residence and nationality files).
+- Pasko (formerly TEF B2 Coach): a mobile-first PWA to prepare the TEF IRN at level B2 (residence and nationality files).
 - Original practice only. Never copy CCI or TEF audio, texts or questions; official resources are only linked
   (README « Important distinction »).
 - UI and exercises in French; explanations may be in English (`content/english/`).

@@ -56,6 +56,15 @@ test('a sentence done right comes back only after 7 days', () => {
   const all = Object.fromEntries(POOL.map(s => [s.id, now - DAY]));
   assert.deepEqual(T.pick(POOL, { level: 'B1', done: all, now }), []);
 });
+test('on every sentence, one wrong word and a forgotten last word are both marked', () => {
+  // French « ? » and « ! » follow a no-break space: they are not words, so the last word is the one before them.
+  assert.ok(POOL.some(s => /\s[?!]$/.test(s.text)), 'the pool has sentences ending in « ? »');
+  for (const s of POOL) {
+    const w = s.text.replace(/[\s.!?]+$/, '').split(/\s+/);
+    const d = T.diff([...w.slice(0, 2), 'zzz', ...w.slice(3, -1)].join(' '), s.text);
+    assert.ok(d.parts.some(p => p.t === 'wrong') && d.parts.some(p => p.t === 'missing'), s.text);
+  }
+});
 test('the diff marks wrong, missing and extra words and counts the right ones', () => {
   const right = 'Il faut prendre l’escalier à gauche.';
   assert.equal(T.diff("il faut prendre l'escalier à gauche", right).ok, true);

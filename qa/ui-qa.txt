@@ -922,7 +922,15 @@ async function visible(page,selector){
       await dp.goto(base);
       await dp.evaluate(()=>{const S=window.TEF_APP.S;S.items=[{k:"listening",lv:"B2",ok:1}];S.practiceLevel="A2";window.TEF_APP.show("practice")});
       await dp.locator('#practiceTabs [data-tab="listening"]').click();
-      await (await visible(dp,"#startDictee")).click();
+      /* A fixed series, never a lucky draw: Math.random is pinned while the picker runs, so the first sentence is always this one.
+         It ends in « ? » after a no-break space, the case that made this check fail one time in six (build 53). */
+      const FIRST=/^Bonjour monsieur, qu’est-ce que je vous sers\s\?$/;
+      await visible(dp,"#startDictee");
+      await dp.evaluate(src=>{
+        const at=TEF_DICTEE.sentences(TEF_APP.D.listening).findIndex(s=>new RegExp(src).test(s.text)),real=Math.random;let n=0;
+        Math.random=()=>n++===at?0:.5;
+        try{document.querySelector("#startDictee").click()}finally{Math.random=real}
+      },FIRST.source);
       await dp.route("**/*",r=>r.abort()); // from here on, no network
       for(let k=0;k<5;k++){
         await visible(dp,"#dPlay");
@@ -933,6 +941,7 @@ async function visible(page,selector){
         const text=await dp.evaluate(()=>window.__said[window.__said.length-1]);
         assert.ok(!/\d/.test(text)&&text.split(/\s+/).length>=6,"dictation sentence: "+text);
         if(k===0){
+          assert.ok(FIRST.test(text),"the series starts with the fixed sentence: "+text);
           await dp.locator("#dReplay").click();
           await dp.waitForFunction(()=>document.querySelector("#dReplay").hidden&&!document.querySelector("#dInput").disabled);
           assert.equal(await dp.evaluate(()=>window.__said.length),2,"one replay, and only one");
@@ -1013,7 +1022,7 @@ async function visible(page,selector){
       }
     }
     {
-      // Build 52: the AZERTY drawing is folded under the writing box and fits a phone; the verb line sits under its table.
+      // Build 56: the AZERTY drawing is folded under the writing box and fits a phone; the verb line sits under its table.
       const kp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
       const kerr=[];kp.on("pageerror",e=>kerr.push(e.message));
       await kp.goto(base);
@@ -1032,7 +1041,7 @@ async function visible(page,selector){
       await kp.close();
     }
     {
-      /* Jour J (build 53): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
+      /* Jour J (build 56): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
          Invented dates, simulated with window.__TEF_TODAY__. */
       const jp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
       const jerr=[];jp.on("pageerror",e=>jerr.push(e.message));

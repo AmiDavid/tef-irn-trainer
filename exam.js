@@ -1,4 +1,4 @@
-/* TEF B2 Coach — comprehension practice series, full mock exam ("examen blanc"),
+/* Pasko — comprehension practice series, full mock exam ("examen blanc"),
    per-skill level estimates and exam history. Loaded after app.js. */
 (()=>{
 'use strict';
