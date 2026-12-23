@@ -1,4 +1,4 @@
-/* Landing page (build 56): bienvenue.html and welcome.html. No script, no outside font, image or request.
+/* Landing page (build 57): bienvenue.html and welcome.html. No script, no outside font, image or request.
    Light and dark follow the device; the dark values are the app's night theme. */
 :root{color-scheme:light dark;
   --bg:#f6f3ea;--panel:#ffffff;--text:#16203f;--muted:#55607a;--line:#dcd6c4;

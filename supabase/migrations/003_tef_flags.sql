@@ -1,4 +1,4 @@
--- Build 56: error reports on questions (« Signaler une erreur ») reach the publisher.
+-- Build 57: error reports on questions (« Signaler une erreur ») reach the publisher.
 -- A signed-in learner may insert rows for themself and nothing else: no select, update or delete policy,
 -- so learners cannot read the table. The owner reads it in the Supabase dashboard (the dashboard bypasses RLS).
 -- Only this new table is touched; nothing of the other apps that share the project.

@@ -190,7 +190,7 @@ async function visible(page,selector){
     await answerCurrent(false,async()=>{await visible(page,"#exFlag");await page.locator("#exFlag").click()});
     assert.ok(await page.evaluate(k=>{const i=+k.split(":")[1];return TEF_TOPIC.isFlagged(TEF_TOPIC.practiceItems("g7")[i])&&!TEF_DAILY.pickFrom("g7",500).includes(i)},second[0]),"a reported question is never picked again");
     assert.equal(await page.evaluate(()=>Object.keys(TEF_APP.S.flags||{}).length),1,"the report is saved with the progress");
-    /* Build 56: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
+    /* Build 57: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
     assert.equal(await page.evaluate(()=>TEF_SUPPORT.contactHref("x")===""&&document.querySelector("[data-contact]").hidden),true,"no address set: the Contact link stays hidden");
     await page.evaluate(()=>{const nil=new Proxy(function(){},{get:(_,k)=>k==="then"?f=>f({data:null,error:null}):nil,apply:()=>nil});window.__nil=nil;window.__flags=[];Object.assign(TEF_CONNECTED,{session:{user:{id:"u-test"}},supabase:{from:t=>t!=="tef_flags"?window.__nil:({insert:async r=>{window.__flags.push({t,r});return {error:null}}})}})});
     await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagText");
@@ -1022,7 +1022,7 @@ async function visible(page,selector){
       }
     }
     {
-      // Build 56: the AZERTY drawing is folded under the writing box and fits a phone; the verb line sits under its table.
+      // Build 57: the AZERTY drawing is folded under the writing box and fits a phone; the verb line sits under its table.
       const kp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
       const kerr=[];kp.on("pageerror",e=>kerr.push(e.message));
       await kp.goto(base);
@@ -1041,7 +1041,7 @@ async function visible(page,selector){
       await kp.close();
     }
     {
-      /* Jour J (build 56): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
+      /* Jour J (build 57): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
          Invented dates, simulated with window.__TEF_TODAY__. */
       const jp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
       const jerr=[];jp.on("pageerror",e=>jerr.push(e.message));
