@@ -1,5 +1,5 @@
 'use strict';
-/* Jour J (build 53): the day's shape from today, the exam date and the mock history. Invented dates only. */
+/* Jour J (build 55): the day's shape from today, the exam date and the mock history. Invented dates only. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;

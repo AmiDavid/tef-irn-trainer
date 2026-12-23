@@ -114,7 +114,7 @@ function firstRun(){
 }
 /* A tab left open keeps running the build it was opened with. When the site has a newer build, say so and offer a reload
    (checked when the app comes back to the screen, and every 30 minutes). */
-const BUILD=53;
+const BUILD=55;
 function watchUpdates(){
   let shown=false;
   const check=async()=>{

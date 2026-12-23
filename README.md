@@ -191,13 +191,13 @@ Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once b
 - **No French voice**: the drill says so plainly instead of staying silent.
 - Code: `dictee.js` (picker and diff also load from Node), tests in `tests/dictee.test.cjs` and `tests/errcount.test.cjs`, a browser check in `qa/ui-qa.txt`.
 
-## 🎯 Jour J (build 53)
+## 🎯 Jour J (build 55)
 
 Once the exam date is set (the same `S.examDate` as the plan view and the first run), the last 14 days change shape. The countdown line on the home screen opens a sheet that explains the routine, lists the mock days and lets the learner set, change or clear the date.
 
 - **Taper, 14 to 2 days before**: 10 questions a day (the learner's own size comes back afterwards), « Révision » first, and an examen blanc 13, 10, 7 and 4 days before. A missed mock moves to the next day, never into the last 3 days. The step offers the mini-examen when the last full mock is under 3 days old.
 - **Last 7 days**: no new subject. A subject already started can be finished; otherwise the day is « Révision des points faibles », the mock when due, and the flashcards. Such a day keeps the streak.
-- **The eve**: a 15-minute warm-up (flashcards, 10 review questions), nothing new. **The day**: one calm card, no tasks.
+- **The eve**: a 15-minute warm-up (flashcards, 10 review questions), nothing new. **The day**: one calm card, no tasks. On both, the extra tasks, quests and weak points under the card are hidden.
 - **After the date**: the countdown goes back to « Objectif : B2 au TEF IRN » and a banner asks for a new date or clears it. **No date**: nothing changes, apart from one prompt that « Plus tard » removes for good.
 - **Progress is never lost**: the eve and the day do not touch the lesson record, and when the date moves, the unfinished or next subject is back the same day. Saved states without `S.jourJ` or `course.light` load as before.
 - The advice is the app's own and says so; nothing is presented as coming from the exam's organisers. No paywall: `TEF_JOURJ.startMock` is the one place the routine starts a mock, where a gate can go later.

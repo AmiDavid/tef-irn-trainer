@@ -613,7 +613,7 @@ td.mais-col{font-style:italic}
 .dictee-typed{margin:0 0 10px;overflow-wrap:anywhere}
 .dictee .dots{margin-bottom:8px}
 .dictee-card{margin-top:14px}
-/* « Jour J » (build 53): the routine of the last 14 days before the exam */
+/* « Jour J » (build 55): the routine of the last 14 days before the exam */
 .jj-open{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(159,196,255,.45);text-underline-offset:3px;min-height:24px;display:inline-flex;align-items:center}
 .jj-open:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
 .jj-banner{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border:1px solid rgba(243,198,109,.5);border-radius:14px;background:rgba(243,198,109,.08);margin:0 0 14px}
@@ -624,6 +624,7 @@ td.mais-col{font-style:italic}
 .jj-banner.jj-passed{border-color:var(--amber);background:rgba(242,183,91,.08)}
 .jj-banner.jj-passed strong{color:var(--amber)}
 .ld-steps+.jj-banner{margin:14px 0 0}
+.lesson-day.jj-quiet~.grid{display:none} /* the eve and the day: no extra tasks, quests or weak points under the card */
 .jj-calm{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:18px 6px}
 .jj-calm p{color:#c8d0ea;max-width:44ch;margin:0}
 .jj-calm .jj-wish{font-family:Marcellus,Georgia,serif;font-size:26px;color:var(--brand)}
