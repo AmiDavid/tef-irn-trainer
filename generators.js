@@ -1,4 +1,4 @@
-/* TEF B2 Coach — unlimited drills generated from data the app already trusts:
+/* Pasko — unlimited drills generated from data the app already trusts:
    the conjugation engine (conjugate.js, 318 unit tests) and the vocabulary list (genders, plurals, feminine forms).
    Only topics whose answers are fully mechanical get a generator, so every generated answer key is correct. */
 (()=>{

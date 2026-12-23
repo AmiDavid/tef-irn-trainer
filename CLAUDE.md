@@ -3,7 +3,7 @@
 This repo is public. Never commit keys, tokens, project references, email addresses or personal details.
 
 ## 1. What the app is for
-- TEF B2 Coach: a mobile-first PWA to prepare the TEF IRN at level B2 (residence and nationality files).
+- Pasko (formerly TEF B2 Coach): a mobile-first PWA to prepare the TEF IRN at level B2 (residence and nationality files).
 - Original practice only. Never copy CCI or TEF audio, texts or questions; official resources are only linked
   (README « Important distinction »).
 - UI and exercises in French; explanations may be in English (`content/english/`).
@@ -15,7 +15,9 @@ This repo is public. Never commit keys, tokens, project references, email addres
   - `topic.js`: lesson pages, notebook, answer checking, `ruleMatch`, `lessonLines()`. `daily.js`: leçon du jour, parcours, review picks.
   - `generators.js`: automatic drills. `conjugate.js`: conjugation engine. `bank.js`, `errcount.js`: practice bank and error counts.
   - `errmap.js`: Carte de mes erreurs (ranking of the most-missed fiche lines, pure and usable from Node; the card in « Mes erreurs »).
+  - `jourj.js`: Jour J, the last 14 days before the exam (`plan` and `label` are pure; the card is in `daily.js`).
   - `dictee.js`: Dictée flash (sentence picker, word diff, the drill); its record is `S.dictee`, never `S.items`.
+  - `support.js`: the contact address and the error reports (`tef_flags`). `bienvenue.html`, `welcome.html`, `site/`: the landing pages, outside the offline cache.
   - `connected.js`: Supabase sign-in and sync, calls to `api/`. `aibank.js`: AI question bank (IndexedDB + Supabase).
   - `translate.js`: word translation pane. `sw.js`: service worker (offline cache). `styles.css`, `manifest.webmanifest`, icons.
 - `content/`: reading, listening, vocab, grammar cards, prompts; `grammar-plus-*` (lessons) and `grammar-more-*` (bank);
@@ -68,7 +70,7 @@ This repo is public. Never commit keys, tokens, project references, email addres
 
 ## 7. Shared database and login
 - The Supabase project and its login are shared with two other apps.
-- Touch only this app's tables: `learner_state`, `study_events`, `tef_ai_questions`. Keep row level security (own rows only).
+- Touch only this app's tables: `learner_state`, `study_events`, `tef_ai_questions`, `tef_flags`. Keep row level security (own rows only).
 - Never reset, repair or squash migrations; add a new numbered file in `supabase/migrations/` and let the owner run it.
 - Never change project-wide Auth settings (providers, redirect URLs, email templates, rate limits).
 - Sign out with `signOut({scope:'local'})`: the default global scope signs the user out of the other apps too.

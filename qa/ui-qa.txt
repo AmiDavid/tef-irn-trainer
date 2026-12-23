@@ -90,6 +90,17 @@ async function visible(page,selector){
       await page.close();
     }
 
+    /* Build 58: no view is wider than a phone screen (Scan was 454 px and Tutor 478 px at 390). */
+    for(const width of [360,390]){
+      const p=await browser.newPage({viewport:{width,height:844}});
+      await p.goto(base,{waitUntil:"networkidle"});
+      const wide=await p.evaluate(()=>{const views=[...document.querySelectorAll(".view")];
+        return views.map(v=>{views.forEach(o=>o.classList.toggle("active",o===v));return [v.id,document.documentElement.scrollWidth]})
+          .filter(([,w])=>w>document.documentElement.clientWidth+1)});
+      assert.deepEqual(wide,[],"views wider than the screen at "+width);
+      await p.close();
+    }
+
     const page=await browser.newPage({viewport:{width:412,height:915}});
     const pageErrors=[];
     page.on("pageerror",e=>pageErrors.push(e.message));
@@ -190,6 +201,25 @@ async function visible(page,selector){
     await answerCurrent(false,async()=>{await visible(page,"#exFlag");await page.locator("#exFlag").click()});
     assert.ok(await page.evaluate(k=>{const i=+k.split(":")[1];return TEF_TOPIC.isFlagged(TEF_TOPIC.practiceItems("g7")[i])&&!TEF_DAILY.pickFrom("g7",500).includes(i)},second[0]),"a reported question is never picked again");
     assert.equal(await page.evaluate(()=>Object.keys(TEF_APP.S.flags||{}).length),1,"the report is saved with the progress");
+    /* Build 57: signed out, the report stays local (no note box). Signed in, it also inserts one row into tef_flags. */
+    assert.equal(await page.evaluate(()=>TEF_SUPPORT.contactHref("x")===""&&document.querySelector("[data-contact]").hidden),true,"no address set: the Contact link stays hidden");
+    await page.evaluate(()=>{const nil=new Proxy(function(){},{get:(_,k)=>k==="then"?f=>f({data:null,error:null}):nil,apply:()=>nil});window.__nil=nil;window.__flags=[];Object.assign(TEF_CONNECTED,{session:{user:{id:"u-test"}},supabase:{from:t=>t!=="tef_flags"?window.__nil:({insert:async r=>{window.__flags.push({t,r});return {error:null}}})}})});
+    await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagText");
+      const box=await page.locator("#exFlagText").boundingBox();assert.ok(box.height>=44,"the note field is a 44 px touch target");
+      await page.locator("#exFlagText").fill("deux réponses possibles");await page.locator("#exFlagSend").click();
+      assert.ok((await page.locator("#exFlagNote").innerText()).includes("Signalement envoyé"))});
+    let sent=await page.evaluate(()=>window.__flags);
+    assert.equal(sent.length,1,"one report, one row");
+    assert.equal(sent[0].t,"tef_flags");assert.equal(sent[0].r.note,"deux réponses possibles");assert.equal(sent[0].r.user_id,"u-test");assert.equal(sent[0].r.lesson,"g7");
+    assert.equal(sent[0].r.build,await page.evaluate(()=>TEF_APP.BUILD));assert.ok(sent[0].r.question_id.length>0);
+    await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagText")});
+    sent=await page.evaluate(()=>window.__flags);
+    assert.equal(sent.length,2,"without a note, the report leaves with the next question, once");assert.equal(sent[1].r.note,"");
+    /* Refused by the database (the table is not there yet): the app does not claim the report was sent. */
+    await page.evaluate(()=>{TEF_CONNECTED.supabase={from:t=>t!=="tef_flags"?window.__nil:({insert:async()=>({error:{message:"refused"}})})}});
+    await answerCurrent(false,async()=>{await page.locator("#exFlag").click();await visible(page,"#exFlagSend");await page.locator("#exFlagSend").click();
+      const t=await page.locator("#exFlagNote").innerText();assert.ok(t.includes("gardé sur cet appareil")&&!t.includes("envoyé"),"a refused report is not shown as sent: "+t)});
+    await page.evaluate(()=>{TEF_CONNECTED.session=null;TEF_CONNECTED.supabase=null});
     /* Unlimited automatic drills on a conjugation topic. */
     await page.evaluate(()=>{location.hash="#g/g12"});
     await visible(page,"#view-gtopic.active #genBtn");
@@ -903,7 +933,15 @@ async function visible(page,selector){
       await dp.goto(base);
       await dp.evaluate(()=>{const S=window.TEF_APP.S;S.items=[{k:"listening",lv:"B2",ok:1}];S.practiceLevel="A2";window.TEF_APP.show("practice")});
       await dp.locator('#practiceTabs [data-tab="listening"]').click();
-      await (await visible(dp,"#startDictee")).click();
+      /* A fixed series, never a lucky draw: Math.random is pinned while the picker runs, so the first sentence is always this one.
+         It ends in « ? » after a no-break space, the case that made this check fail one time in six (build 53). */
+      const FIRST=/^Bonjour monsieur, qu’est-ce que je vous sers\s\?$/;
+      await visible(dp,"#startDictee");
+      await dp.evaluate(src=>{
+        const at=TEF_DICTEE.sentences(TEF_APP.D.listening).findIndex(s=>new RegExp(src).test(s.text)),real=Math.random;let n=0;
+        Math.random=()=>n++===at?0:.5;
+        try{document.querySelector("#startDictee").click()}finally{Math.random=real}
+      },FIRST.source);
       await dp.route("**/*",r=>r.abort()); // from here on, no network
       for(let k=0;k<5;k++){
         await visible(dp,"#dPlay");
@@ -914,10 +952,11 @@ async function visible(page,selector){
         const text=await dp.evaluate(()=>window.__said[window.__said.length-1]);
         assert.ok(!/\d/.test(text)&&text.split(/\s+/).length>=6,"dictation sentence: "+text);
         if(k===0){
+          assert.ok(FIRST.test(text),"the series starts with the fixed sentence: "+text);
           await dp.locator("#dReplay").click();
           await dp.waitForFunction(()=>document.querySelector("#dReplay").hidden&&!document.querySelector("#dInput").disabled);
           assert.equal(await dp.evaluate(()=>window.__said.length),2,"one replay, and only one");
-          const words=text.replace(/[.!?]+$/,"").split(/\s+/);
+          const words=text.replace(/[\s.!?]+$/,"").split(/\s+/);
           await dp.locator("#dInput").fill(words.slice(0,2).concat(["zzz"],words.slice(3,-1)).join(" ")); // one wrong word, the last one missing
           await dp.locator("#dCheck").click();
           await visible(dp,"#dDiff");
@@ -992,6 +1031,111 @@ async function visible(page,selector){
         assert.deepEqual(eerr,[],"page errors in the error map: "+eerr.join(" | "));
         await ep.close();
       }
+    }
+    {
+      // Build 57: the AZERTY drawing is folded under the writing box and fits a phone; the verb line sits under its table.
+      const kp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
+      const kerr=[];kp.on("pageerror",e=>kerr.push(e.message));
+      await kp.goto(base);
+      await kp.evaluate(()=>TEF_APP.writeTask());
+      await visible(kp,"#wtext");
+      assert.equal(await kp.locator(".azerty[open]").count(),0,"the keyboard starts folded");
+      assert.ok((await kp.locator(".azerty summary").boundingBox()).height>=44,"the fold is a 44 px touch target");
+      await kp.locator(".azerty summary").click();
+      await visible(kp,".az-board");
+      assert.equal(await kp.locator(".az-key").count(),48,"four rows of keys");
+      assert.equal(await kp.locator(".az-key.az-acc").count(),6,"é è ç à ^ ù are marked");
+      assert.ok(await kp.evaluate(()=>document.documentElement.scrollWidth<=390&&document.querySelector(".modal-box").scrollWidth<=document.querySelector(".modal-box").clientWidth),"no sideways scroll with the keyboard open");
+      await kp.evaluate(()=>{TEF_APP.close();TEF_TOPIC.open("g11")});
+      assert.ok(/tu = je/.test(await (await visible(kp,".table-note")).innerText()),"the verb line under Autres verbes fréquents");
+      assert.deepEqual(kerr,[],"page errors with the keyboard: "+kerr.join(" | "));
+      await kp.close();
+    }
+    {
+      /* Jour J (build 57): the countdown opens the routine; taper, light day, eve, the day, the day after; progress is kept.
+         Invented dates, simulated with window.__TEF_TODAY__. */
+      const jp=await browser.newPage({viewport:{width:390,height:844},colorScheme:"dark"});
+      const jerr=[];jp.on("pageerror",e=>jerr.push(e.message));
+      await jp.goto(base,{waitUntil:"networkidle"});
+      const fits=async w=>assert.ok(await jp.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)<=1,w+" overflows at 390");
+      const shot=async n=>{if(process.env.SHOTS){await jp.evaluate(()=>{window.scrollTo(0,0);document.querySelector("#greeting").textContent="Bonjour"});await jp.screenshot({path:process.env.SHOTS+"/"+n+".png"})}};
+      const at=(day,exam)=>jp.evaluate(([day,exam])=>{window.__TEF_TODAY__=day;if(exam!==null)TEF_APP.S.examDate=exam;TEF_APP.today();TEF_DAILY.render()},[day,exam]);
+      const first=await jp.evaluate(()=>{
+        window.__TEF_TODAY__="2031-03-01";
+        const P=TEF_APP.D.grammar.slice().sort((a,b)=>(a.order??999)-(b.order??999)).map(g=>g.id);
+        TEF_APP.S.examDate="";delete TEF_APP.S.jourJ;TEF_APP.S.mocks=[];
+        TEF_APP.S.course={done:{[P[0]]:{date:"2031-02-27"}},seq:[P[0]]};
+        TEF_APP.save();TEF_APP.show("today");TEF_APP.today();TEF_DAILY.render();return P[1];
+      });
+      // No date: one gentle prompt, and nothing else changes.
+      await visible(jp,"#lessonDay .jj-ask");
+      assert.equal(await jp.locator("#examCountdown").textContent(),"Objectif : B2 au TEF IRN");
+      assert.equal(await jp.evaluate(()=>TEF_APP.S.course.day.topicId),first,"with no date the next subject is the day's subject");
+      await jp.locator('#lessonDay [data-jj="later"]').click();
+      assert.equal(await jp.locator("#lessonDay .jj-ask").count(),0,"« Plus tard » removes the prompt");
+      // The countdown line opens the routine and sets the same S.examDate.
+      await jp.locator("#examCountdown").click();
+      await visible(jp,"#modal.open .jj-sheet");
+      await jp.fill("#jjDate","2031-03-31");
+      await jp.locator("#jjSave").click();
+      assert.equal(await jp.evaluate(()=>TEF_APP.S.examDate),"2031-03-31");
+      assert.equal(await jp.locator("#examCountdown").textContent(),"Examen dans 30 jours : objectif B2");
+      assert.equal(await jp.locator("#lessonDay .jj-banner").count(),0,"30 days out: a normal day");
+      assert.equal(await jp.locator("#lessonDay [data-size]").count(),3,"30 days out: the size choice stays");
+      await fits("the countdown");await shot("jourj-countdown-night");
+      await jp.locator("#examCountdown").click();
+      await visible(jp,"#modal.open .jj-sheet");await fits("the Jour J sheet");await shot("jourj-sheet-night");
+      await jp.locator("#closeModal").click();
+      // Taper, a mock day (10 days before): review first, the mock step, the smallest size; the subject stays.
+      await at("2031-03-01","2031-03-11");
+      await visible(jp,"#lessonDay .jj-banner");
+      const keys=()=>jp.evaluate(()=>[...document.querySelectorAll("#lessonDay [data-step]")].map(b=>b.dataset.step));
+      assert.deepEqual(await keys(),["review","read","copy","practice","ctrl","mock"],"taper: review first, then the subject, then the mock");
+      assert.ok(/Examen blanc/.test(await jp.locator("#lessonDay .ld-step:has([data-step=mock]) strong").textContent()));
+      assert.equal(await jp.locator("#lessonDay [data-size]").count(),0,"taper: the smallest size, no choice");
+      assert.ok(/10 questions/.test(await jp.locator("#lessonDay .ld-step:has([data-step=practice]) .ld-text span").textContent()),"taper: 10 basic questions");
+      assert.equal(await jp.evaluate(()=>TEF_APP.S.course.size),15,"the learner's own size is kept");
+      await fits("a taper day");await shot("jourj-taper-night");
+      await jp.locator("#lessonDay [data-step=mock]").click();
+      assert.ok(await jp.evaluate(()=>TEF_EXAM.mockLive()),"the mock step starts the examen blanc");
+      await jp.reload({waitUntil:"networkidle"});
+      await jp.evaluate(()=>{window.__TEF_TODAY__="2031-03-01";TEF_APP.show("today");TEF_DAILY.mark("read")});
+      // The eve and the day: no lesson record is touched.
+      await at("2031-03-10",null);
+      assert.equal(await jp.locator("#examCountdown").textContent(),"Examen demain : échauffement léger");
+      assert.ok(/Échauffement · 15 min/.test(await jp.locator("#lessonDay .plaque-name").textContent()));
+      assert.deepEqual(await keys(),["cards","review"],"the eve: flashcards and a short review only");
+      assert.equal(await jp.locator("#todayTasks").isVisible(),false,"the eve: no extra tasks under the warm-up");
+      await fits("the eve");await shot("jourj-eve-night");
+      await at("2031-03-11",null);
+      await visible(jp,"#lessonDay .jj-calm");
+      assert.equal(await jp.locator("#examCountdown").textContent(),"Jour J : c’est aujourd’hui");
+      assert.deepEqual(await keys(),[],"the day: no tasks");
+      assert.equal(await jp.locator("#todayTasks").isVisible(),false,"the day: no extra tasks under the card");
+      await fits("the day");await shot("jourj-day-night");
+      assert.deepEqual(await jp.evaluate(()=>{const d=TEF_APP.S.course.day;return [d.topicId,d.read,d.date]}),[first,true,"2031-03-01"],"the eve and the day leave the unfinished subject alone");
+      // The day after: never shown as coming; the unfinished subject is back with its steps.
+      await at("2031-03-12",null);
+      await visible(jp,"#lessonDay .jj-passed");
+      assert.equal(await jp.locator("#examCountdown").textContent(),"Objectif : B2 au TEF IRN");
+      assert.deepEqual(await jp.evaluate(()=>{const d=TEF_APP.S.course.day;return [d.topicId,d.read]}),[first,true],"the subject comes back after the date");
+      assert.equal(await jp.locator("#lessonDay [data-size]").count(),3,"after the date the size choice is back");
+      assert.equal(await jp.locator("#todayTasks").isVisible(),true,"after the date the extra tasks are back");
+      await fits("the day after");await shot("jourj-passed-night");
+      await jp.locator('#lessonDay [data-jj="clear"]').click();
+      assert.equal(await jp.evaluate(()=>TEF_APP.S.examDate),"");
+      assert.equal(await jp.locator("#lessonDay .jj-banner").count(),0,"date cleared: no banner, and no second prompt");
+      // Last 7 days with no subject in progress: a review day; when the date moves, the subject is back the same day.
+      await jp.evaluate(()=>{delete TEF_APP.S.course.day});
+      await at("2031-03-20","2031-03-24");
+      assert.deepEqual(await keys(),["review","mock","cards"],"light day: review, the mock, the flashcards");
+      assert.deepEqual(await jp.evaluate(()=>{const d=TEF_APP.S.course.day;return [d.topicId,!!d.light,!!d.finishedCourse]}),[null,true,false]);
+      await fits("a light day");await shot("jourj-light-night");
+      await at("2031-03-20","2031-06-30");
+      assert.equal(await jp.evaluate(()=>TEF_APP.S.course.day.topicId),first,"the date moved: today's subject is back");
+      await jp.evaluate(()=>{delete window.__TEF_TODAY__;TEF_APP.S.examDate="";delete TEF_APP.S.course;TEF_APP.save()});
+      assert.deepEqual(jerr,[],"page errors in Jour J: "+jerr.join(" | "));
+      await jp.close();
     }
     console.log("UI QA OK");
   } finally {

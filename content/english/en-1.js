@@ -79,7 +79,7 @@ g11:{
   ],
   tables:[
     "Each irregular verb in the usual order: *je, tu, il / elle, nous, vous, ils / elles*. The three key forms are *je*, *nous* and *ils / elles*.",
-    "More common irregular verbs with their *je*, *nous* and *ils / elles* forms; the verbs in brackets follow the same model."
+    "More common irregular verbs with their *je*, *nous* and *ils / elles* forms; the verbs in brackets follow the same model. In this list *tu* is spelled like *je*, and *il / elle* is the *je* form with *-t* in place of *-s* (*je vois, tu vois, il voit*), except *il met*, and *ouvrir*, which goes like *parler* (*j’ouvre, tu ouvres, il ouvre*)."
   ],
   tips:[
     "Learn each verb as three forms: *je / nous / ils*. With them you can rebuild almost everything: *tu* and *il* sound like *je*, and *vous* is like *nous* with *-ez* (except *êtes, faites, dites*).",

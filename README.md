@@ -178,7 +178,7 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 
 - The app calls itself Pasko. The product name is a working name: it has not been checked in trademark registers or domain lists, so keep it easy to change.
 - Descriptive mentions of the exam stay as they are (« TEF IRN B2 », « Mon tuteur TEF », « pas un score TEF officiel »), and the disclaimer above still applies: Pasko is not affiliated with the CCI Paris Île-de-France.
-- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Code comments and workflow names still say TEF B2 Coach and are not shown.
+- The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Since build 57 also the two landing pages (`bienvenue.html`, `welcome.html`), the subject of the contact link in `support.js` and `connected.js`, and the picture `site/pasko-accueil.png`. Since build 57, file headers, workflow names, the APK file name and the docs say Pasko too.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
 
 ## 🧭 Carte de mes erreurs (build 53)
@@ -199,6 +199,36 @@ Pratique → Écoute → « Dictée de 5 phrases ». One sentence is read once b
 - **Results** are kept in `S.dictee` (`done`, `n`, `ok`, `replays`, `series`), never in `S.items`, so a dictation does not move the level estimates. A saved state without `S.dictee` loads as before.
 - **No French voice**: the drill says so plainly instead of staying silent.
 - Code: `dictee.js` (picker and diff also load from Node), tests in `tests/dictee.test.cjs` and `tests/errcount.test.cjs`, a browser check in `qa/ui-qa.txt`.
+
+## ⌨️ Clavier AZERTY and a verb line (build 57)
+
+Two small study aids for the written part.
+
+- **Clavier AZERTY**: under the writing box of the expression écrite practice (`writeTask` in `app.js`) and of the examen blanc (`exam.js`), a folded « Clavier AZERTY » opens a drawing of a French PC keyboard. It is our own drawing in HTML and CSS (`azertyHTML` in `app.js`, styles in `styles.css`), with no image. The keys that type an accent are gold: é (2), è (7), ç (9), à (0), ù, and ^ / ¨ before a vowel. Folded, it adds one 44 px line under the box.
+- **Verb line**: under the table « Autres verbes fréquents » of the lesson on irregular present-tense verbs (g11, `content/grammar-plus-2.js`), one line says how to get *tu* and *il* from *je*: tu = je, il = je with -t in place of -s. It holds for 11 of the 14 rows; the line names the ones that break it (il met; ouvrir like parler), and the table already shows il connaît. A table can now carry a `note`, drawn under it by `tableHTML` in `topic.js`. The note is not a notebook line, so no learner's copied page is marked as changed; its English version is part of the table's English text in `content/english/en-1.js`.
+
+## 🎯 Jour J (build 57)
+
+Once the exam date is set (the same `S.examDate` as the plan view and the first run), the last 14 days change shape. The countdown line on the home screen opens a sheet that explains the routine, lists the mock days and lets the learner set, change or clear the date.
+
+- **Taper, 14 to 2 days before**: 10 questions a day (the learner's own size comes back afterwards), « Révision » first, and an examen blanc 13, 10, 7 and 4 days before. A missed mock moves to the next day, never into the last 3 days. The step offers the mini-examen when the last full mock is under 3 days old.
+- **Last 7 days**: no new subject. A subject already started can be finished; otherwise the day is « Révision des points faibles », the mock when due, and the flashcards. Such a day keeps the streak.
+- **The eve**: a 15-minute warm-up (flashcards, 10 review questions), nothing new. **The day**: one calm card, no tasks. On both, the extra tasks, quests and weak points under the card are hidden.
+- **After the date**: the countdown goes back to « Objectif : B2 au TEF IRN » and a banner asks for a new date or clears it. **No date**: nothing changes, apart from one prompt that « Plus tard » removes for good.
+- **Progress is never lost**: the eve and the day do not touch the lesson record, and when the date moves, the unfinished or next subject is back the same day. Saved states without `S.jourJ` or `course.light` load as before.
+- The advice is the app's own and says so; nothing is presented as coming from the exam's organisers. No paywall: `TEF_JOURJ.startMock` is the one place the routine starts a mock, where a gate can go later.
+- Code: `jourj.js` (`plan` and `label` are pure and load from Node), the card in `daily.js`, tests in `tests/jourj.test.cjs`, a browser check in `qa/ui-qa.txt`.
+
+## Landing page, contact and error reports (build 57)
+
+- **Landing page**: `bienvenue.html` (French) and `welcome.html` (English twin, `hreflang` pairs), styled by `site/landing.css`. Static: no script, no outside font or request, light and dark by the device's setting. The app stays at its address; the button « Commencer gratuitement » opens `./`. The pages carry `noindex` and the price block is `hidden`: both wait for the owner's decision (remove the `robots` line to let search engines in). The phone picture is `site/pasko-accueil.png`, taken from the neutral first run at 390 px. The pages are not part of the offline cache.
+- **Service worker**: a navigation to a page other than the app's home is no longer stored as `./index.html`, so opening the landing page cannot replace the cached app.
+- **Contact**: one constant, `CONTACT` in `support.js`. While it is empty, every « Contact » link (the app footer, the account panel, the card after a report made signed out) stays hidden. To set it: fill the constant with a support mailbox of the product (never a personal address, the repo is public) and add the same `mailto:` link to both landing pages; static QA checks that they match.
+- **Error reports**: « Signaler une erreur » still keeps the report in the learner's saved state (`S.flags`), so the question never comes back. For a signed-in learner it now also inserts one row into `tef_flags` (question key, lesson, question type, optional note of 500 characters, build), sent on « Envoyer », on the next question or on leaving the series. Learners can insert their own rows and read nothing; the owner reads the table in the Supabase dashboard. The table comes from `supabase/migrations/003_tef_flags.sql`, which the owner runs; until then the insert is refused, the card says « Signalement gardé sur cet appareil » and the report stays local. Signed out, guest or offline: nothing is sent.
+- **Server errors**: every failed call of `api/` logs one line, `[api] <route> <status>`, through `json()` in `api/_lib.js`: no body, no key, no learner text. Read them in the Vercel logs.
+- **Checks on pull requests**: `ci.yml` also runs on `pull_request`, with the same read-only permission.
+- **Not in this build**: a visit counter. No analytics script is added before the owner chooses a tool.
+- Code and tests: `support.js` (also loads from Node), `tests/support.test.cjs`, checks in `qa/static-qa.txt` and `qa/ui-qa.txt`.
 
 ## Running locally
 
@@ -250,5 +280,4 @@ exist, and the question bank has 43 lessons plus the AI bank. What is left:
    out of the other apps that share the Supabase project.
 2. **Migration for the AI bank**: `tef_ai_questions` (build 37) has no file in `supabase/migrations/`; add one that matches
    the live table and its row level security, so the database can be rebuilt from the repo.
-3. **Checks on pull requests**: `ci.yml` runs only on pushes to `main`; add `pull_request` so tests and QA run before a merge.
-4. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
+3. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
