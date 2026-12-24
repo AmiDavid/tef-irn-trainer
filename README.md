@@ -274,7 +274,7 @@ npm run qa          # content, static and phone-size UI checks
 3. Run `supabase/migrations/001_init.sql` in the Supabase SQL editor; in Supabase Auth → URL configuration, add both `https://amidavid.github.io/tef-irn-trainer/` and your Vercel URL as redirect URLs.
 4. The GitHub Pages app uses `https://tef-irn-trainer.vercel.app` automatically (it can be changed in Tuteur → « Serveur IA de l’app »). Sign in with ☁️ Sync and features marked **IA** work.
 
-Current setup: Vercel project `tef-irn-trainer` (deployed from this public repo), Supabase project shared with Arabic Made Easy (tables `learner_state`, `study_events`).
+Current setup: Vercel project `tef-irn-trainer` (deployed from this public repo), Supabase project shared with Arabic Made Easy and Escapade (this app's tables: `learner_state`, `study_events`).
 
 ## AI tutor connection
 
@@ -302,10 +302,9 @@ Keep the OpenAI API key only on the server. A production backend should also per
 
 Done since the first version: the PWA is live on GitHub Pages with a Vercel API, progress syncs through Supabase,
 `/api/tutor`, `/api/analyze-writing`, `/api/analyze-notes` (images too), `/api/analyze-speech` and the realtime voice token
-exist, and the question bank has 43 lessons plus the AI bank. What is left:
+exist, and the question bank has 43 lessons plus the AI bank. Signing out here uses `signOut({scope:'local'})`, so it does
+not sign the user out of the other apps that share the login. What is left:
 
-1. **Shared login**: sign out with `signOut({scope:'local'})` in `connected.js`, so signing out here does not sign the user
-   out of the other apps that share the Supabase project.
-2. **Migration for the AI bank**: `tef_ai_questions` (build 37) has no file in `supabase/migrations/`; add one that matches
+1. **Migration for the AI bank**: `tef_ai_questions` (build 37) has no file in `supabase/migrations/`; add one that matches
    the live table and its row level security, so the database can be rebuilt from the repo.
-3. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
+1. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
