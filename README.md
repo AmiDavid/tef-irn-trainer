@@ -305,6 +305,4 @@ Done since the first version: the PWA is live on GitHub Pages with a Vercel API,
 exist, and the question bank has 43 lessons plus the AI bank. Signing out here uses `signOut({scope:'local'})`, so it does
 not sign the user out of the other apps that share the login. What is left:
 
-1. **Migration for the AI bank**: `tef_ai_questions` (build 37) has no file in `supabase/migrations/`; add one that matches
-   the live table and its row level security, so the database can be rebuilt from the repo.
 1. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
