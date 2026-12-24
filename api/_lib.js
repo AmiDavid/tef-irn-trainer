@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import {accessTier,addTokens} from "./_quota.js";
 
 /* One line per failed call: the route and the status only. Never a body, a key or a learner's text. */
 export function errLine(url,status){return "[api] "+(String(url||"").split("?")[0].replace(/[^\w\/.-]/g,"").slice(0,80)||"?")+" "+(Number(status)||0)}
@@ -11,9 +12,11 @@ export async function verifyUser(req){
   const r=await fetch(url+"/auth/v1/user",{headers:{apikey:key,Authorization:auth}});
   if(!r.ok) throw Object.assign(new Error("Invalid session"),{status:401});
   const user=await r.json();
-  /* Only listed accounts may use the AI (protects paid API credits). ALLOWED_EMAILS: comma-separated. */
-  const allowed=(process.env.ALLOWED_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
-  if(allowed.length&&!allowed.includes(String(user?.email||"").toLowerCase())) throw Object.assign(new Error("Accès réservé : ce compte n’est pas autorisé à utiliser l’IA."),{status:403});
+  if(!user||typeof user!=="object"||!user.id) throw Object.assign(new Error("Invalid session"),{status:401});
+  /* Only listed accounts may use the AI (protects paid API credits). ALLOWED_EMAILS: comma-separated. With an empty list
+     nobody gets in (build 50); OPEN_ACCESS=true admits other accounts under a monthly quota (api/_quota.js). */
+  user.tier=accessTier(user.email);
+  Object.defineProperty(user,"_auth",{value:auth,enumerable:false}); // the learner's own session, for the usage counter
   return user;
 }
 export function safetyId(user){return crypto.createHash("sha256").update(String(user?.id||"anonymous")).digest("hex").slice(0,64)}
@@ -26,6 +29,7 @@ async function openaiCall({instructions,input,user,model}){
   },body:JSON.stringify({model:model||process.env.OPENAI_TEXT_MODEL||"gpt-5.6-luna",instructions,input})});
   const j=await r.json();
   if(!r.ok) throw Object.assign(new Error(j?.error?.message||"OpenAI request failed"),{status:r.status});
+  j.usage_sum={input:j?.usage?.input_tokens,output:j?.usage?.output_tokens};
   return j;
 }
 /* ---------- provider dispatch ----------
@@ -55,9 +59,9 @@ async function claudeCall({instructions,input,user,model,json}){
       const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"x-api-key":String(process.env.ANTHROPIC_API_KEY).trim(),"anthropic-version":"2023-06-01","content-type":"application/json"},body:JSON.stringify(payload)});
       const j=await r.json().catch(()=>({}));
       if(r.ok){
-        const tool=(j.content||[]).find(c=>c.type==="tool_use");
-        if(tool)return {output_text:JSON.stringify(tool.input),model:m};
-        return {output_text:(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n"),model:m};
+        const tool=(j.content||[]).find(c=>c.type==="tool_use"),usage_sum={input:j?.usage?.input_tokens,output:j?.usage?.output_tokens};
+        if(tool)return {output_text:JSON.stringify(tool.input),model:m,usage_sum};
+        return {output_text:(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("\n"),model:m,usage_sum};
       }
       const msg=j?.error?.message||("Claude request failed ("+r.status+")");
       lastErr=Object.assign(new Error(msg),{status:r.status});
@@ -70,8 +74,9 @@ async function claudeCall({instructions,input,user,model,json}){
 }
 /* Returns an object compatible with outputText(): { output_text }. */
 export async function aiResponse({instructions,input,user,model,json}){
-  if(provider()==="anthropic")return claudeCall({instructions,input,user,model,json});
-  return openaiCall({instructions,input,user,model:model&&!/^claude-/.test(model)?model:undefined});
+  const out=provider()==="anthropic"?await claudeCall({instructions,input,user,model,json}):await openaiCall({instructions,input,user,model:model&&!/^claude-/.test(model)?model:undefined});
+  await addTokens(user,out?.usage_sum); // counted accounts only; never fails the request
+  return out;
 }
 export const openaiResponse=aiResponse;
 
@@ -93,3 +98,6 @@ export async function qaText({user,text,purpose}){
   return outputText(j)||text;
 }
 export function cors(req,res){const allowed=(process.env.APP_ORIGIN||"").split(",").map(x=>x.trim()).filter(Boolean);const origin=req.headers.origin;if(origin && allowed.includes(origin))res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization");res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS")}
+/* The answer to a failed request. Server problems are logged with the route and the status only: never a body, a key or
+   a learner's text. */
+export function fail(res,e,route){const status=e?.status||500;if(status>=500)console.error("api",route||"",status);json(res,status,{error:e?.message||"Erreur",...(e?.code?{code:e.code,kind:e.kind}:{})})}

@@ -130,9 +130,9 @@ const late=(ms,msg)=>new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms));
 async function lookup(text,context,ls=langs()){
   const k=keyOf(text,context,ls),hit=mem().get(k);if(hit)return hit;
   const c=C();let why='';
-  if(c?.ready&&c.post){
+  if(c?.ready&&c.post&&!c.overQuota?.()){
     try{
-      const r=await Promise.race([c.post('/api/translate',{text,context,langs:ls}),late(15000,'pas de réponse du serveur')]);
+      const r=await Promise.race([c.post('/api/translate',{text,context,langs:ls},true),late(15000,'pas de réponse du serveur')]);
       const v={lemma:r.lemma||'',gender:r.gender||'',grammar:r.grammar||'',en:r.en,other:r.other||{},note:r.note||'',src:'ai'};
       if(v.en){remember(k,v);return v}
     }catch(e){why=e.message||''}

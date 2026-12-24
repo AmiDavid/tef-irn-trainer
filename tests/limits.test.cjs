@@ -23,7 +23,8 @@ test('limitText and limitJSON accept normal input and refuse oversized input wit
 async function call(route, payload) {
   process.env.SUPABASE_URL = 'https://example.invalid';
   process.env.SUPABASE_ANON_KEY = 'test';
-  process.env.ALLOWED_EMAILS = '';
+  process.env.ALLOWED_EMAILS = 'a@b.c'; // the owner tier: no quota, as before build 50
+  delete process.env.OPEN_ACCESS;
   const paid = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {

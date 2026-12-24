@@ -1,7 +1,8 @@
 /* Translate one French word (or a short selection) as it is used in its sentence.
    POST {text, context, langs:["he", …]} → {text, lemma, gender ("m"|"f"|"m/f"|""), grammar, en, other:{he:"…"}, note}
    Small and fast: one call to the quickest Claude model; only signed-in, allowed accounts (verifyUser). */
-import {json,body,verifyUser,aiResponse,outputText,parseJSON,cors} from "./_lib.js";
+import {json,body,verifyUser,aiResponse,outputText,parseJSON,cors,fail} from "./_lib.js";
+import {consumeQuota} from "./_quota.js";
 
 const LANGS={he:"Hebrew",ar:"Arabic",es:"Spanish",de:"German",it:"Italian",pt:"Portuguese",ru:"Russian",uk:"Ukrainian",fa:"Persian",zh:"Chinese"};
 const clip=(s,n)=>String(s??"").replace(/\s+/g," ").trim().slice(0,n);
@@ -10,6 +11,7 @@ export default async function handler(req,res){cors(req,res);if(req.method==="OP
   const user=await verifyUser(req),b=await body(req);
   const text=clip(b.text,240),context=clip(b.context,500);
   if(!text)return json(res,400,{error:"text missing"});
+  await consumeQuota(user,"translate");
   const langs=[...new Set((Array.isArray(b.langs)?b.langs:[]).filter(l=>LANGS[l]))].slice(0,2);
   const phrase=text.split(" ").length>3;
   const instructions=`You are a concise French dictionary for an adult English-speaking learner (level B1 to B2) who lives in France.
@@ -30,4 +32,4 @@ Use the typographic apostrophe ’ in French. No extra keys, no explanations out
   if(!en)return json(res,502,{error:"Pas de traduction. Réessaie."});
   const g=String(out.gender||"").toLowerCase().replace(/\s/g,""),gender=/^(m\/f|f\/m)$/.test(g)?"m/f":/^f/.test(g)?"f":/^m/.test(g)?"m":"";
   return json(res,200,{text,lemma:clip(out.lemma,60),gender,grammar:clip(out.grammar,50),en,other,note:clip(out.note,120)});
-}catch(e){return json(res,e.status||500,{error:e.message||"Erreur"})}}
+}catch(e){fail(res,e,"translate")}}

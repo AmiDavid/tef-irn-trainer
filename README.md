@@ -161,6 +161,34 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - Variety: each batch leans on the next line of the subject’s fiche (`focus`, so every rule and table row gets its turn) and on
   the next everyday context (`theme`); the avoid list mixes the newest prompts with older ones picked at random.
 
+### Backup and restore of this app’s tables
+
+The database is shared, so these steps touch `learner_state`, `study_events` and `tef_ai_questions` only. Never use the
+dashboard’s own restore for this app: it brings the whole project back in time, the other apps included.
+
+You need `psql` (PostgreSQL’s command-line tool) and the **Session pooler** connection string, without the password (Supabase
+dashboard → Connect). `psql` asks for the password; keep neither in this repo, which is public.
+
+1. **Back up.** In a new folder outside this repo, named after the day:
+   `psql "<connection string>" -f <repo>/supabase/backup/backup.sql`. It only reads. It writes three `pasko-….csv` files and
+   prints one `COPY n` line for each: note the three counts. The files hold learners’ data: keep them private.
+2. **Rehearse a restore.** In that same folder: `psql "<connection string>" -f <repo>/supabase/backup/restore.sql`. It does
+   everything, prints a table of counts, then undoes it all. `in_backup` must equal the counts of step 1, `not_restored` must be 0;
+   `no_account` counts rows whose account no longer exists (they are left out).
+3. **Restore**: the same command with `-v commit=yes`. Missing rows come back with their ids, dates and order; nothing is
+   deleted, and progress that is already there is kept.
+4. **Put one account’s progress back** to the backup: add `-v replace_user=<user id>` (Supabase → Authentication → Users).
+   The restored copy is dated now, so a phone takes it at its next sync; a phone used after that moment but before it syncs
+   sends its own copy instead, so sync the phones first.
+
+- If a table itself is gone, run its file from `supabase/migrations/` first (`004_tef_ai_questions.sql`, or that table’s
+  part of `001_init.sql`, which stops if the other table is still there), then restore. `004` matches the live table (read on 23 Dec 2026), so on the live database it changes nothing
+  (this closes point 2 of « Next production steps »).
+- A restore needs the same accounts: in another Supabase project the user ids differ, and every row would be left out.
+- Tested by `tests/restore.test.cjs` on a throwaway PostgreSQL: backup, loss of all three tables, rehearsal, restore, a damaged
+  file, and other apps’ tables unchanged. It is skipped where PostgreSQL is not installed. Never tried on the live database.
+- New tables of this app (`tef_…`) are not in the backup until they are added to both files and to the test.
+
 ## One verb table (build 38)
 
 - « Présent des verbes irréguliers fréquents » (g11): the two tables (je / nous / ils, then tu / il / vous) are now one table
@@ -180,6 +208,36 @@ The app does not redistribute CCI/TEF audio. The exam organiser’s own resource
 - Descriptive mentions of the exam stay as they are (« TEF IRN B2 », « Mon tuteur TEF », « pas un score TEF officiel »), and the disclaimer above still applies: Pasko is not affiliated with the CCI Paris Île-de-France.
 - The name appears in exactly four shown places; change them together: `index.html` (`<title>` and the header `.brand` span), `manifest.webmanifest` (`name`, `short_name`) and `android/app/src/main/AndroidManifest.xml` (`android:label`). Since build 57 also the two landing pages (`bienvenue.html`, `welcome.html`), the subject of the contact link in `support.js` and `connected.js`, and the picture `site/pasko-accueil.png`. Since build 57, file headers, workflow names, the APK file name and the docs say Pasko too.
 - Nothing else is renamed: storage keys (`tef-b2-v1…`, `tef-aibank…`), the cache prefix `tef-b2-coach-vN`, the manifest `id`, `start_url` and `scope`, the repo and the Pages URL stay, so installed copies keep their progress.
+
+## Monthly AI allowance (build 59)
+
+Every AI route now passes one gate and one counter (`api/_quota.js`), so the app can later open to other learners
+without open-ended cost. Nothing changes for the accounts in `ALLOWED_EMAILS` until `OPEN_ACCESS` is switched on.
+
+- **Fail closed.** With an empty `ALLOWED_EMAILS` and `OPEN_ACCESS` off, every account is refused (before, an empty
+  list let in every account of the shared login).
+- **Three tiers.** *Owner*: an account in `ALLOWED_EMAILS`, no quota, as before. *Free*: any other signed-in account,
+  only when `OPEN_ACCESS=true`: 5 AI calls a month in all, no live voice examiner. *Paid*: nobody yet (`isPaid()`
+  returns false until checkout exists); its monthly caps are ready: 30 writing corrections, 15 oral analyses,
+  10 notebook photos, 150 tutor messages, 60 exercise batches, 20 minutes of live voice, 1,000 translations.
+  The numbers are one table, `CAPS`, at the top of `api/_quota.js`.
+- **The counter** is the table `tef_ai_usage` (one row per learner, month and kind, with token sums), written only by
+  two database functions (`supabase/migrations/002_tef_ai_usage.sql`). The API calls them with the learner's own
+  session, so the server holds no key that can write to the shared database. The check and the count are one step:
+  two requests sent together cannot both take the last call. A request is counted after its size checks and before
+  the first paid call; a call that then fails at the AI provider stays counted. If the counter cannot be reached,
+  a free or paid account is refused (503) and the owner is not affected.
+- **Answers.** `402 payment_required` when the free allowance is used up, `429 quota_reached` at a paid cap; both
+  carry `code` and `kind`. The app shows one card for each (« Essai gratuit de l’IA terminé », « Limite du mois
+  atteinte »), stops its automatic question top-ups until the next month, and keeps the question queue to 10 batches
+  for a free account (40 otherwise). Word translation falls back to the app's own list without a card.
+- **Live voice.** The examiner's rules are written on the server. The app sends the scenario id and the task brief;
+  the brief is cleaned, clipped to 3,000 characters and handed to the model as quoted material that cannot change the
+  rules. A session counts 10 minutes when its token is issued, and the app ends it after 10 minutes. The server cannot
+  cut a session that a modified client keeps open: OpenAI's own session limit is then the only stop.
+- **Switching it on**, in this order: run `supabase/migrations/002_tef_ai_usage.sql` in the Supabase SQL editor, then
+  set `OPEN_ACCESS=true` in Vercel and redeploy. To close again: remove `OPEN_ACCESS`.
+- Tests: `tests/quota.test.cjs` (a fake counter; no paid call).
 
 ## 🧭 Carte de mes erreurs (build 53)
 
@@ -242,11 +300,11 @@ npm run qa          # content, static and phone-size UI checks
 ## Turning on the AI (Vercel)
 
 1. Import this repo in Vercel (no framework, no build). The `api/` folder becomes serverless functions.
-2. Environment variables (see `.env.example`): `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `APP_ORIGIN=https://amidavid.github.io`. Add `OPENAI_API_KEY` only if you want the live voice examiner.
+2. Environment variables (see `.env.example`): `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `APP_ORIGIN=https://amidavid.github.io`, and `ALLOWED_EMAILS` (your own address: with an empty list the AI refuses everyone). Add `OPENAI_API_KEY` only if you want the live voice examiner.
 3. Run `supabase/migrations/001_init.sql` in the Supabase SQL editor; in Supabase Auth → URL configuration, add both `https://amidavid.github.io/tef-irn-trainer/` and your Vercel URL as redirect URLs.
 4. The GitHub Pages app uses `https://tef-irn-trainer.vercel.app` automatically (it can be changed in Tuteur → « Serveur IA de l’app »). Sign in with ☁️ Sync and features marked **IA** work.
 
-Current setup: Vercel project `tef-irn-trainer` (deployed from this public repo), Supabase project shared with Arabic Made Easy (tables `learner_state`, `study_events`).
+Current setup: Vercel project `tef-irn-trainer` (deployed from this public repo), Supabase project shared with Arabic Made Easy and Escapade (this app's tables: `learner_state`, `study_events`).
 
 ## AI tutor connection
 
@@ -274,10 +332,7 @@ Keep the OpenAI API key only on the server. A production backend should also per
 
 Done since the first version: the PWA is live on GitHub Pages with a Vercel API, progress syncs through Supabase,
 `/api/tutor`, `/api/analyze-writing`, `/api/analyze-notes` (images too), `/api/analyze-speech` and the realtime voice token
-exist, and the question bank has 43 lessons plus the AI bank. What is left:
+exist, and the question bank has 43 lessons plus the AI bank. Signing out here uses `signOut({scope:'local'})`, so it does
+not sign the user out of the other apps that share the login. What is left:
 
-1. **Shared login**: sign out with `signOut({scope:'local'})` in `connected.js`, so signing out here does not sign the user
-   out of the other apps that share the Supabase project.
-2. **Migration for the AI bank**: `tef_ai_questions` (build 37) has no file in `supabase/migrations/`; add one that matches
-   the live table and its row level security, so the database can be rebuilt from the repo.
-3. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.
+1. **README top**: « What's in v2 (build 11) » and « AI tutor connection » describe the first version; bring them up to date.

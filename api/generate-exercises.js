@@ -6,7 +6,8 @@
    Variety (build 42): optional "overused" (answers and words the learner's bank already has too often). Every batch must use
    several sentence shapes (dialogue, context + sentence, « which sentence is correct? »…), at most 2 exercises may share an
    answer, and exercises too close in meaning to the avoid list or to each other are dropped (word overlap, not only exact text). */
-import {json,body,verifyUser,aiResponse,outputText,parseJSON,cors} from "./_lib.js";
+import {json,body,verifyUser,aiResponse,outputText,parseJSON,cors,fail} from "./_lib.js";
+import {consumeQuota} from "./_quota.js";
 import {LIMITS,limitText} from "./_limits.js";
 
 const TYPES=["mcq","fill","fix","transform","order"];
@@ -81,6 +82,7 @@ Do not reuse any sentence from the avoid list. Return ONLY JSON: {"exercises":[.
     :`You write French grammar exercises for an adult learner preparing the TEF IRN (target B2). ${SPEC}
 Write exactly ${n} NEW exercises on the topic below, ${level}, using at least 4 different types. Level 1 = basic application, 2 = intermediate with a typical trap, 3 = B2 nuance.${steer}
 Do not reuse any sentence from the avoid list. Return ONLY JSON: {"exercises":[...]}`;
+  const quota=await consumeQuota(user,"exercises");
   const topicsOf=x=>[...new Set((Array.isArray(x?.topics)?x.topics:[]).filter(id=>ids.has(id)))];
   const draft=parseJSON(outputText(await aiResponse({user,json:true,instructions,input:`${topicText}\n\nAvoid these sentences:\n${avoid.join("\n")}`})));
   let items=(draft?.exercises||[]).map(x=>mix?{...fixApos({...x,topics:undefined}),topics:topicsOf(x)}:fixApos(x)).filter(x=>valid(x)&&(!mix||x.topics.length));
@@ -113,6 +115,6 @@ Return ONLY JSON: {"results":[{"index":0,"verdict":"ok|fix|drop","exercise":{...
     kept.push(x);keptW.push(w);
   }
   const out=kept.map(x=>({...x,lvl:[1,2,3].includes(x.lvl)?x.lvl:2,ai:true}));
-  json(res,200,{exercises:out,dropped:items.length-out.length});
-}catch(e){json(res,e.status||500,{error:e.message})}}
+  json(res,200,{exercises:out,dropped:items.length-out.length,tier:quota.tier});
+}catch(e){fail(res,e,"generate-exercises")}}
 export const _variety={words,close,answerKey,textOf}; // for tests

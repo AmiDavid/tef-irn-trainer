@@ -22,11 +22,12 @@ This repo is public. Never commit keys, tokens, project references, email addres
   - `translate.js`: word translation pane. `sw.js`: service worker (offline cache). `styles.css`, `manifest.webmanifest`, icons.
 - `content/`: reading, listening, vocab, grammar cards, prompts; `grammar-plus-*` (lessons) and `grammar-more-*` (bank);
   `lessons/gNN.js` (one lesson per file, g29–g43); `english/en-N.js`; `fiches/fiches-N.js`; `usage.js`; `notebook-baseline.js`.
-- `api/`: Vercel serverless functions (see section 6). `api/_lib.js` holds the shared helpers.
+- `api/`: Vercel serverless functions (see section 6). `api/_lib.js` holds the shared helpers, `api/_limits.js` the input size caps, `api/_quota.js` the access gate and the monthly quota.
 - `qa/`: `content-qa.txt`, `static-qa.txt`, `ui-qa.txt` (Playwright, phone-size). `QA.md`: release gates.
 - `tests/`: `node --test` unit tests (`*.test.cjs`).
 - `android/`: a WebView wrapper app; `MainActivity.java` loads the Pages URL with `v=<build>`.
 - `supabase/migrations/`: SQL for the shared Supabase project (see section 7).
+- `supabase/backup/`: `backup.sql` and `restore.sql` for this app's tables only (README « Backup and restore »); a new table goes in both.
 - `.github/workflows/`: `ci.yml` (syntax and files), `pages.yml` (GitHub Pages), `android-apk.yml`.
 
 ## 3. Adding or changing a lesson
@@ -66,11 +67,16 @@ This repo is public. Never commit keys, tokens, project references, email addres
   `qaJSON` / `qaText` in `_lib.js` for the analyses and the tutor. Keep it; never return unverified keys.
 - Model names: `claudeModels()` and the OpenAI defaults in `api/_lib.js`; `translate.js` and `realtime-token.js` set their own.
   Env vars (`ANTHROPIC_MODEL`, …) override. Use only current model ids.
-- Every endpoint that calls a model first checks the signed-in user with `verifyUser` (`config` needs no sign-in).
+- Every endpoint that calls a model first checks the signed-in user with `verifyUser` (`config` needs no sign-in), then
+  calls `consumeQuota(user, kind)` from `api/_quota.js` after its size checks and before the first paid call. A new paid
+  route gets its `kind` and its cap in `CAPS` there, and a line in the `ROUTES` list of `tests/quota.test.cjs`.
+- Access fails closed: an empty `ALLOWED_EMAILS` refuses everyone unless `OPEN_ACCESS=true`. Never add a key that can
+  write to the shared database: usage is counted through the `tef_ai_consume` function with the learner's own session.
+- Errors leave a route through `fail(res, e, route)`; it logs the route and the status only, never a body or a learner's text.
 
 ## 7. Shared database and login
 - The Supabase project and its login are shared with two other apps.
-- Touch only this app's tables: `learner_state`, `study_events`, `tef_ai_questions`, `tef_flags`. Keep row level security (own rows only).
+- Touch only this app's tables: `learner_state`, `study_events`, `tef_ai_questions`, `tef_flags`, `tef_ai_usage` (written only by the functions `tef_ai_consume` and `tef_ai_add_tokens`). Keep row level security (own rows only).
 - Never reset, repair or squash migrations; add a new numbered file in `supabase/migrations/` and let the owner run it.
 - Never change project-wide Auth settings (providers, redirect URLs, email templates, rate limits).
 - Sign out with `signOut({scope:'local'})`: the default global scope signs the user out of the other apps too.
