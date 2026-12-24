@@ -1,4 +1,4 @@
-/* TEF B2 Coach — vocabulary (spaced repetition), vocabulary browser, grammar and conjugation.
+/* Pasko — vocabulary (spaced repetition), vocabulary browser, grammar and conjugation.
    Loaded after app.js; app.js calls TEF_STUDY.* once the DOM is ready. */
 (()=>{
 'use strict';

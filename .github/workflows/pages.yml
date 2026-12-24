@@ -1,4 +1,4 @@
-name: Deploy TEF B2 Coach
+name: Deploy Pasko
 
 on:
   push:

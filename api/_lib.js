@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import {accessTier,addTokens} from "./_quota.js";
 
-export function json(res,status,data){res.status(status).setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");res.end(JSON.stringify(data))}
+/* One line per failed call: the route and the status only. Never a body, a key or a learner's text. */
+export function errLine(url,status){return "[api] "+(String(url||"").split("?")[0].replace(/[^\w\/.-]/g,"").slice(0,80)||"?")+" "+(Number(status)||0)}
+export function json(res,status,data){if(status>=400)console.error(errLine(res.req&&res.req.url,status));res.status(status).setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");res.end(JSON.stringify(data))}
 export async function body(req){if(req.body && typeof req.body==="object") return req.body; let s=""; for await(const c of req) s+=c; try{return JSON.parse(s||"{}")}catch{return {}}}
 export async function verifyUser(req){
   const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY;

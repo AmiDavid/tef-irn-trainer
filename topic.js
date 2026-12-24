@@ -1,4 +1,4 @@
-/* TEF B2 Coach — one page per grammar topic (lesson + notes + summary), a notebook page to copy by hand,
+/* Pasko — one page per grammar topic (lesson + notes + summary), a notebook page to copy by hand,
    and a practice runner with typed answers checked automatically.
    Routes: #g/<id> lesson · #c/<id> notebook copy · #gp/<id> topic practice · #gs/<key> session started by the daily plan. */
 (()=>{
@@ -147,7 +147,7 @@ function maisView(t){
 function tableHTML(t,cls,mk,en){
   if(!t?.head?.length)return '';
   const m=mk||(()=>''),hc=m('thead',tableHead(t)),v=maisView(t),last=v.head.length-1;
-  return `${t.title?`<h3 class="table-title${hc}">${esc(t.title)}</h3>`:''}${enNote(en,'en-table')}<div class="table-wrap"><table class="${cls}${v.mais?' has-mais':''}${v.head.length>=6?' wide':''}"><thead><tr${clsAttr(hc)}>${v.head.map((h,i)=>`<th${v.mais&&i===last?' class="mais-col"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map((r,ri)=>`<tr${clsAttr(m('row',t.rows[ri].join(' | ')))}>${r.map((c,i)=>`<td${v.mais&&i===last?' class="mais-col"':''}>${keepEndings(esc(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `${t.title?`<h3 class="table-title${hc}">${esc(t.title)}</h3>`:''}${enNote(en,'en-table')}<div class="table-wrap"><table class="${cls}${v.mais?' has-mais':''}${v.head.length>=6?' wide':''}"><thead><tr${clsAttr(hc)}>${v.head.map((h,i)=>`<th${v.mais&&i===last?' class="mais-col"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map((r,ri)=>`<tr${clsAttr(m('row',t.rows[ri].join(' | ')))}>${r.map((c,i)=>`<td${v.mais&&i===last?' class="mais-col"':''}>${keepEndings(esc(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.note?`<p class="table-note">${esc(t.note)}</p>`:''}`;
 }
 
 /* lines:start — the notebook page as a list of lines, so the app can tell what was added after the learner copied it.
@@ -480,8 +480,8 @@ function focusLines(id){
   return (out.length?out:(plus(id).rule||[]).map(T)).filter(t=>t.length>12);
 }
 function avoidOf(list){const p=list.map(x=>x.type==='mcq'&&!/_{3,}/.test(x.prompt||'')?(x.choices||[])[x.answer]:(x.prompt||(x.answers||[])[0]||(x.words||[]).join(' '))).filter(Boolean);return p.length<=120?p:[...shuffle(p.slice(0,-60)).slice(0,60),...p.slice(-60)]}
-function fetchAI(id){
-  const g=card(id),p=plus(id),f=focusLines(id),fi=turn(id,f.length);
+function fetchAI(id,line){ // line: a fiche line to aim at (the error map, build 53); otherwise the subject's lines in turn
+  const g=card(id),p=plus(id),f=line?[line]:focusLines(id),fi=line?0:turn(id,f.length);
   return window.TEF_CONNECTED.generateExercises({topic:{id,title:g.title,short:g.short,rule:p.rule||[g.details],mistakes:(g.mistakes||[]).map(m=>`${m.wrong} → ${m.right}`)},n:10,level:'mix',
     focus:fi<0?'':f[fi],theme:CONTEXTS[turn('ctx',CONTEXTS.length)],avoid:avoidOf(practiceItems(id)),overused:overusedOf(practiceItems(id))});
 }
@@ -745,6 +745,9 @@ function alsoOk(answers,best){
   for(const a of answers){const k=nocomma(norm(a));if(!seen.has(k)){seen.add(k);out.push(a)}}
   return out.length>3?[...out.slice(0,3),'…']:out;
 }
+/* A report waiting for its optional note: sent on « Envoyer », on the next question, or when the learner leaves the series. */
+let flagFlush=null;
+addEventListener('hashchange',()=>{flagFlush&&flagFlush()});
 function feedback(verdict,x,expected,diffHTML,others){
   const title={ok:'✓ Correct',accents:'≈ Presque : vérifie les accents',wrong:'✕ Pas tout à fait'}[verdict];
   $('#exFb').innerHTML=`<div class="feedback ex-feedback v-${verdict}"><strong>${title}</strong>${expected?`<div>Réponse attendue : ${expected}</div>`:''}${diffHTML?`<div class="diff">${diffHTML}</div>`:''}${others?.length?`<div class="muted">Aussi accepté : ${others.map(esc).join(' · ')}</div>`:''}${x.explain?`<div class="ex-explain">${esc(x.explain)}</div>`:''}</div>`;
@@ -757,9 +760,18 @@ function feedback(verdict,x,expected,diffHTML,others){
     st.flags[sig(it.x)]={t:Date.now(),tid:it.tid,type:it.x.type,ai:!!it.x.ai};
     if(it.x.ai)it.x.flagged=true;
     app().save();$('#exFlag').textContent='Merci : cette question ne reviendra plus.';$('#exFlag').disabled=true;
+    /* The report also reaches the publisher: tef_flags for a signed-in learner (support.js), else the contact link. */
+    const SUP=window.TEF_SUPPORT,conn=window.TEF_CONNECTED;if(!SUP)return;
+    if(conn&&conn.session&&conn.supabase&&!conn.guest){
+      $('#exFlag').insertAdjacentHTML('afterend','<div class="flag-note" id="exFlagNote"><input id="exFlagText" type="text" maxlength="500" placeholder="Qu’est-ce qui ne va pas ? (facultatif)" aria-label="Précision sur l’erreur (facultatif)"><button type="button" class="btn small secondary" id="exFlagSend">Envoyer</button></div>');
+      const r=SUP.row({sig:sig(it.x),tid:it.tid,type:it.x.type,ai:!!it.x.ai},app().BUILD,'');
+      flagFlush=()=>{flagFlush=null;const box=$('#exFlagNote');r.note=SUP.row({},0,$('#exFlagText')?.value).note;if(box)box.innerHTML='<span class="muted" role="status">Envoi…</span>';SUP.send(conn,r).then(o=>{const t=box&&box.querySelector('span');if(t)t.textContent=o.sent?'Signalement envoyé. Merci.':'Signalement gardé sur cet appareil : l’envoi n’a pas abouti.'})};
+      $('#exFlagSend').onclick=()=>flagFlush&&flagFlush();
+      $('#exFlagNote').scrollIntoView({block:'center'});
+    }else{const h=SUP.contactHref('Erreur dans une question');if(h)$('#exFlag').insertAdjacentHTML('afterend','<a class="link-btn flag-btn" id="exFlagMail" href="'+h+'">Nous écrire à propos de cette question</a>')}
   });
   $('#exNav').hidden=false;$('#exNext').focus();
-  $('#exNext').onclick=()=>{P.idx++;renderExercise()};
+  $('#exNext').onclick=()=>{flagFlush&&flagFlush();P.idx++;renderExercise()};
 }
 function record(ok,given,expected){
   const st=S(),it=P.items[P.idx],x=it.x,g=card(it.tid);
@@ -807,5 +819,5 @@ function init(){
   route();
 }
 window.TEF_TOPIC={init,open:(id,o)=>{origin=o||'grammar';go('#g/'+id)},copy:(id,o)=>{origin=o||'grammar';go('#c/'+id)},practice:id=>go('#gp/'+id),
-  session:(cfg)=>{origin='today';session(cfg,false);const t=window.TEF_DAILY?.ensureDay?.()?.topicId;if(t)topUp(t)},check,norm,practiceItems,answerKey,diversify,spread,overusedOf,isFlagged,levelOf,lessonLines,notebookLines:linesFor,ruleMatch,rulePanel,closeRule,queueAI,queued,topUp,aiQueued:queued,invalidate,unseenAI,mix,mixItems,studied,updatesOf,markCopied,notebookUpdates,invalidate,moreFor,unlimited,generateAI,route,current:()=>P&&{key:P.key,items:P.items.map(o=>({tid:o.tid,i:o.i,x:o.x})),idx:P.idx}};
+  session:(cfg)=>{origin='today';session(cfg,false);const t=window.TEF_DAILY?.ensureDay?.()?.topicId;if(t)topUp(t)},check,norm,practiceItems,answerKey,diversify,spread,overusedOf,isFlagged,levelOf,lessonLines,notebookLines:linesFor,ruleMatch,rulePanel,closeRule,aiForLine:async(id,line)=>storeBatch(await fetchAI(id,line),id),queueAI,queued,topUp,aiQueued:queued,invalidate,unseenAI,mix,mixItems,studied,updatesOf,markCopied,notebookUpdates,invalidate,moreFor,unlimited,generateAI,route,current:()=>P&&{key:P.key,items:P.items.map(o=>({tid:o.tid,i:o.i,x:o.x})),idx:P.idx}};
 })();
