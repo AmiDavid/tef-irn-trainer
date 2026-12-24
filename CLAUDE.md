@@ -27,6 +27,7 @@ This repo is public. Never commit keys, tokens, project references, email addres
 - `tests/`: `node --test` unit tests (`*.test.cjs`).
 - `android/`: a WebView wrapper app; `MainActivity.java` loads the Pages URL with `v=<build>`.
 - `supabase/migrations/`: SQL for the shared Supabase project (see section 7).
+- `supabase/backup/`: `backup.sql` and `restore.sql` for this app's tables only (README « Backup and restore »); a new table goes in both.
 - `.github/workflows/`: `ci.yml` (syntax and files), `pages.yml` (GitHub Pages), `android-apk.yml`.
 
 ## 3. Adding or changing a lesson
